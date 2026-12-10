@@ -5,7 +5,6 @@ import {
   Expense,
   EXPENSE_CATEGORIES,
   PAYMENT_METHODS,
-  PLATFORMS,
   Ride,
 } from '../types/finance';
 import { formatBRL, getLocalDateString, getPeriodRange } from '../utils/formatters';
@@ -184,20 +183,6 @@ export const ChartsAndReportsView: React.FC<ChartsAndReportsViewProps> = ({
       }));
   }, [periodRides]);
 
-  const platformBreakdown = useMemo(() => {
-    const map = new Map<string, { amount: number; count: number }>();
-    for (const p of PLATFORMS) map.set(p, { amount: 0, count: 0 });
-    for (const r of periodRides) {
-      const curr = map.get(r.platform) || { amount: 0, count: 0 };
-      curr.amount += r.amountCents;
-      curr.count += 1;
-      map.set(r.platform, curr);
-    }
-    return Array.from(map.entries())
-      .map(([platform, data]) => ({ platform, ...data }))
-      .sort((a, b) => b.amount - a.amount);
-  }, [periodRides]);
-
   const handleExportPDF = async () => {
     if (exportingPdf) return;
     setExportingPdf(true);
@@ -229,7 +214,7 @@ export const ChartsAndReportsView: React.FC<ChartsAndReportsViewProps> = ({
             Gráficos e Relatórios 3D
           </h1>
           <p className="text-xs sm:text-sm text-white/60 mt-0.5">
-            Visualização tridimensional do seu faturamento, lucros, categorias e plataformas
+            Visualização tridimensional do seu faturamento, lucros, categorias e pagamentos
           </p>
         </div>
 
@@ -309,7 +294,11 @@ export const ChartsAndReportsView: React.FC<ChartsAndReportsViewProps> = ({
           <AreaLineChart data={weeklyEvolution} />
         </ChartCard3D>
 
-        <ChartCard3D title="Evolução mensal" subtitle={`Faturamento mês a mês em ${new Date().getFullYear()}`}>
+        <ChartCard3D
+          className="lg:col-span-2"
+          title="Evolução mensal"
+          subtitle={`Faturamento mês a mês em ${new Date().getFullYear()}`}
+        >
           <AreaLineChart data={monthlyEvolution} />
         </ChartCard3D>
 
@@ -338,10 +327,6 @@ export const ChartsAndReportsView: React.FC<ChartsAndReportsViewProps> = ({
             emptyMessage="Nenhuma corrida registrada neste período."
           />
         </ChartCard3D>
-
-        <ChartCard3D title={`Comparativo entre plataformas · ${range.label}`} subtitle="Faturamento e volume por aplicativo">
-          <PlatformComparisonChart items={platformBreakdown} />
-        </ChartCard3D>
       </div>
 
       <div className="card-3d-hero rounded-2xl border border-[#FF0080]/35 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -367,18 +352,21 @@ export const ChartsAndReportsView: React.FC<ChartsAndReportsViewProps> = ({
   );
 };
 
-const ChartCard3D: React.FC<{ title: string; subtitle: string; children: React.ReactNode }> = ({
-  title,
-  subtitle,
-  children,
-}) => (
-  <Tilt3DCard intensity={4} className="card-3d-surface rounded-2xl border border-white/10 p-5 flex flex-col justify-between">
-    <div className="mb-4">
-      <h2 className="font-display text-base font-bold text-white">{title}</h2>
-      <p className="text-xs text-white/55 mt-0.5">{subtitle}</p>
-    </div>
-    {children}
-  </Tilt3DCard>
+const ChartCard3D: React.FC<{
+  title: string;
+  subtitle: string;
+  className?: string;
+  children: React.ReactNode;
+}> = ({ title, subtitle, className = '', children }) => (
+  <div className={className}>
+    <Tilt3DCard intensity={4} className="card-3d-surface rounded-2xl border border-white/10 p-5 flex flex-col justify-between">
+      <div className="mb-4">
+        <h2 className="font-display text-base font-bold text-white">{title}</h2>
+        <p className="text-xs text-white/55 mt-0.5">{subtitle}</p>
+      </div>
+      {children}
+    </Tilt3DCard>
+  </div>
 );
 
 const BarPairChart3D: React.FC<{
@@ -662,52 +650,6 @@ const DonutChart3D: React.FC<{
           );
         })}
       </div>
-    </div>
-  );
-};
-
-const PlatformComparisonChart: React.FC<{
-  items: Array<{ platform: string; amount: number; count: number }>;
-}> = ({ items }) => {
-  const maxVal = Math.max(100, ...items.map((i) => i.amount));
-  const hasAny = items.some((i) => i.amount > 0);
-
-  if (!hasAny) {
-    return (
-      <div className="py-10 text-center text-xs text-white/50">
-        Nenhuma corrida registrada neste período.
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      {items.map((item) => {
-        const pct = Math.round((item.amount / maxVal) * 100);
-        return (
-          <div key={item.platform}>
-            <div className="flex items-center justify-between text-xs mb-1">
-              <span className="font-medium text-white">
-                {item.platform}{' '}
-                <span className="text-white/45 font-normal">
-                  ({item.count} {item.count === 1 ? 'corrida' : 'corridas'})
-                </span>
-              </span>
-              <span className="font-mono-num font-bold text-[#FFE4F0]">
-                {formatBRL(item.amount)}
-              </span>
-            </div>
-            <div className="h-3 rounded-full bg-[#08080B] border border-white/10 overflow-hidden shadow-inner">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${pct}%` }}
-                transition={{ duration: 0.45 }}
-                className="h-full rounded-full bg-gradient-to-b from-[#FF5CB0] to-[#FF0080]"
-              />
-            </div>
-          </div>
-        );
-      })}
     </div>
   );
 };

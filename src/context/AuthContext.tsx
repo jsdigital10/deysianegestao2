@@ -103,7 +103,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const defaultPrefs: UserPreferences = {
           uid,
           soundEnabled: true,
-          defaultPlatform: 'Uber',
+          defaultPlatform: 'Particular',
           defaultPaymentMethod: 'Pix',
         };
         await setDoc(prefRef, {

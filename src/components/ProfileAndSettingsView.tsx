@@ -17,9 +17,7 @@ import {
   GoalType,
   PAYMENT_METHODS,
   PaymentMethod,
-  PLATFORMS,
   Ride,
-  RidePlatform,
 } from '../types/finance';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -330,29 +328,6 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
                 }`}
               />
             </button>
-          </div>
-
-          {/* Default Platform */}
-          <div>
-            <label htmlFor="pref-platform" className="block text-xs text-[#FFE4F0]/75 mb-1.5">
-              Plataforma padrão ao adicionar corrida
-            </label>
-            <select
-              id="pref-platform"
-              value={preferences?.defaultPlatform || 'Uber'}
-              onChange={(e) =>
-                updatePreferences({ defaultPlatform: e.target.value as RidePlatform }).then(() =>
-                  showToast('Plataforma padrão atualizada!')
-                )
-              }
-              className="input-3d-well w-full min-h-[42px] rounded-xl border border-white/15 px-3 text-base text-white focus:outline-none focus:border-[#FF0080]"
-            >
-              {PLATFORMS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
           </div>
 
           {/* Default Payment */}

@@ -98,7 +98,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           time: r.time,
           occurredAtMs: r.occurredAtMs,
           paymentMethod: r.paymentMethod,
-          title: `Corrida · ${r.platform}`,
+          title: 'Corrida Particular',
           subtitle: r.notes || 'Corrida registrada',
           raw: r,
         });
@@ -259,7 +259,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar plataforma, categoria..."
+              placeholder="Buscar categoria, descrição, pagamento..."
               className="input-3d-well w-full min-h-[42px] rounded-xl border border-white/15 pl-10 pr-4 text-base text-white placeholder:text-white/35 focus:outline-none focus:border-[#FF0080] transition"
             />
           </div>

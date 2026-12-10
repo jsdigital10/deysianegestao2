@@ -34,7 +34,7 @@ export interface RideInput {
   date: string;
   time?: string;
   paymentMethod: PaymentMethod;
-  platform: RidePlatform;
+  platform?: RidePlatform;
   notes?: string;
 }
 
@@ -152,6 +152,7 @@ export function useFinanceData() {
     const resolvedTime = input.time || getLocalTimeString();
     const occurredAtMs = dateTimeToMs(input.date, resolvedTime);
     const notes = (input.notes || '').trim().slice(0, 400);
+    const platform: RidePlatform = input.platform || 'Particular';
     const path = `users/${uid}/rides/${id}`;
 
     try {
@@ -162,7 +163,7 @@ export function useFinanceData() {
         time: resolvedTime,
         occurredAtMs,
         paymentMethod: input.paymentMethod,
-        platform: input.platform,
+        platform,
         notes,
         workSessionId: '',
         createdAt: serverTimestamp(),
@@ -177,7 +178,7 @@ export function useFinanceData() {
         time: resolvedTime,
         occurredAtMs,
         paymentMethod: input.paymentMethod,
-        platform: input.platform,
+        platform,
         notes,
         workSessionId: '',
       };
@@ -191,6 +192,7 @@ export function useFinanceData() {
     const resolvedTime = input.time || getLocalTimeString();
     const occurredAtMs = dateTimeToMs(input.date, resolvedTime);
     const notes = (input.notes || '').trim().slice(0, 400);
+    const platform: RidePlatform = input.platform || 'Particular';
     const path = `users/${uid}/rides/${rideId}`;
 
     try {
@@ -200,7 +202,7 @@ export function useFinanceData() {
         time: resolvedTime,
         occurredAtMs,
         paymentMethod: input.paymentMethod,
-        platform: input.platform,
+        platform,
         notes,
         updatedAt: serverTimestamp(),
       });

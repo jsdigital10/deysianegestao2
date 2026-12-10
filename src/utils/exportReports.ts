@@ -46,7 +46,7 @@ export function exportReportCSV(
       occurredAtMs: r.occurredAtMs,
       type: 'Receita (Corrida)',
       date: formatDateBR(r.date),
-      categoryOrPlatform: r.platform,
+      categoryOrPlatform: 'Corrida Particular',
       payment: r.paymentMethod,
       details: r.notes || '',
       amountBRL: (r.amountCents / 100).toFixed(2).replace('.', ','),
@@ -69,7 +69,7 @@ export function exportReportCSV(
   const header = [
     'Tipo',
     'Data',
-    'Plataforma / Categoria',
+    'Categoria / Detalhe',
     'Forma de Pagamento',
     'Observações / Descrição',
     'Valor (R$)',
@@ -192,7 +192,7 @@ export async function exportReportPDF(params: {
     doc.setFontSize(8);
     doc.text('Data', 17, currY + 5.3);
     doc.text('Tipo', 44, currY + 5.3);
-    doc.text('Plataforma / Categoria', 68, currY + 5.3);
+    doc.text('Categoria / Detalhe', 68, currY + 5.3);
     doc.text('Pagamento', 124, currY + 5.3);
     doc.text('Valor', pageWidth - 17, currY + 5.3, { align: 'right' });
   };
@@ -205,7 +205,7 @@ export async function exportReportPDF(params: {
       occurredAtMs: r.occurredAtMs,
       dateLabel: formatDateBR(r.date),
       type: 'Corrida',
-      label: r.platform + (r.notes ? ` (${r.notes.slice(0, 22)})` : ''),
+      label: 'Particular' + (r.notes ? ` (${r.notes.slice(0, 22)})` : ''),
       payment: r.paymentMethod,
       amount: `+ ${formatBRL(r.amountCents)}`,
       isRide: true,

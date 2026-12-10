@@ -485,9 +485,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-white truncate">
-                        {isRide
-                          ? `Corrida ${(entry.item as Ride).platform}`
-                          : (entry.item as Expense).category}
+                        {isRide ? 'Corrida Particular' : (entry.item as Expense).category}
                       </p>
                       <div className="flex items-center gap-1.5 text-xs text-white/55 truncate">
                         <span>{formatDateBR(entry.item.date)}</span>

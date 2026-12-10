@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Calendar, Car, CreditCard, FileText, X } from 'lucide-react';
+import { Calendar, CreditCard, FileText, X } from 'lucide-react';
 import {
   PAYMENT_METHODS,
   PaymentMethod,
-  PLATFORMS,
   Ride,
-  RidePlatform,
 } from '../types/finance';
 import {
   centsToInputString,
@@ -21,7 +19,6 @@ import { Icon3DRidePlus } from './Icons3D';
 interface RideModalProps {
   open: boolean;
   editingRide?: Ride | null;
-  defaultPlatform?: RidePlatform;
   defaultPaymentMethod?: PaymentMethod;
   onClose: () => void;
   onSave: (data: RideInput, editingId?: string) => Promise<void>;
@@ -30,7 +27,6 @@ interface RideModalProps {
 export const RideModal: React.FC<RideModalProps> = ({
   open,
   editingRide,
-  defaultPlatform = 'Uber',
   defaultPaymentMethod = 'Pix',
   onClose,
   onSave,
@@ -38,7 +34,6 @@ export const RideModal: React.FC<RideModalProps> = ({
   const [amountStr, setAmountStr] = useState('');
   const [date, setDate] = useState(getLocalDateString());
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(defaultPaymentMethod);
-  const [platform, setPlatform] = useState<RidePlatform>(defaultPlatform);
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -50,16 +45,14 @@ export const RideModal: React.FC<RideModalProps> = ({
       setAmountStr(centsToInputString(editingRide.amountCents));
       setDate(editingRide.date);
       setPaymentMethod(editingRide.paymentMethod);
-      setPlatform(editingRide.platform);
       setNotes(editingRide.notes || '');
     } else {
       setAmountStr('');
       setDate(getLocalDateString());
       setPaymentMethod(defaultPaymentMethod);
-      setPlatform(defaultPlatform);
       setNotes('');
     }
-  }, [open, editingRide, defaultPaymentMethod, defaultPlatform]);
+  }, [open, editingRide, defaultPaymentMethod]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,7 +77,7 @@ export const RideModal: React.FC<RideModalProps> = ({
           date,
           time: editingRide ? editingRide.time : getLocalTimeString(),
           paymentMethod,
-          platform,
+          platform: 'Particular',
           notes,
         },
         editingRide?.id
@@ -128,7 +121,7 @@ export const RideModal: React.FC<RideModalProps> = ({
                     {editingRide ? 'Editar corrida' : 'Nova corrida 3D'}
                   </h2>
                   <p className="text-xs text-[#FFE4F0]/70 mt-0.5 truncate">
-                    Salvo automaticamente na sua conta
+                    Corrida particular salva automaticamente na sua conta
                   </p>
                 </div>
               </div>
@@ -194,29 +187,6 @@ export const RideModal: React.FC<RideModalProps> = ({
 
               <div>
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-[#FFE4F0]/85 mb-2">
-                  <Car className="w-3.5 h-3.5 text-[#FF2D87]" />
-                  Plataforma
-                </span>
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                  {PLATFORMS.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => setPlatform(item)}
-                      className={`min-h-[42px] px-2 rounded-xl text-xs font-bold border transition whitespace-nowrap cursor-pointer ${
-                        platform === item
-                          ? 'chip-3d-active border-[#FFE4F0]/50 text-white'
-                          : 'chip-3d-idle border-white/12 text-white/70 hover:text-white'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <span className="flex items-center gap-1.5 text-xs font-semibold text-[#FFE4F0]/85 mb-2">
                   <CreditCard className="w-3.5 h-3.5 text-[#FF2D87]" />
                   Forma de pagamento
                 </span>
@@ -249,7 +219,7 @@ export const RideModal: React.FC<RideModalProps> = ({
                   maxLength={400}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Ex: Corrida aeroporto, gorjeta incluída..."
+                  placeholder="Ex: Corrida aeroporto, cliente particular..."
                   className="input-3d-well w-full rounded-xl border border-white/15 px-3.5 py-2.5 text-base text-white placeholder:text-white/30 focus:outline-none focus:border-[#FF0080] transition resize-none"
                 />
               </div>

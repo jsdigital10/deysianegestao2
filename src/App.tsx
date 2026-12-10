@@ -144,7 +144,7 @@ const AuthenticatedApp: React.FC = () => {
       } else {
         await addRide(data);
         showToast(`Corrida adicionada com sucesso! + ${formatBRL(data.amountCents)}`, {
-          detail: `${data.platform} · ${data.paymentMethod}`,
+          detail: `Corrida Particular · ${data.paymentMethod}`,
           variant: 'success',
           sound: 'ride',
         });
@@ -415,7 +415,6 @@ const AuthenticatedApp: React.FC = () => {
       <RideModal
         open={rideModalOpen}
         editingRide={editingRide}
-        defaultPlatform={preferences?.defaultPlatform || 'Uber'}
         defaultPaymentMethod={preferences?.defaultPaymentMethod || 'Pix'}
         onClose={() => {
           setRideModalOpen(false);
