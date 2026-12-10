@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Calendar, Clock, CreditCard, FileText, Tag, X } from 'lucide-react';
+import { Calendar, CreditCard, FileText, Tag, X } from 'lucide-react';
 import {
   EXPENSE_CATEGORIES,
   Expense,
@@ -15,6 +15,7 @@ import {
   parseBRLInputToCents,
 } from '../utils/formatters';
 import { ExpenseInput } from '../hooks/useFinanceData';
+import { Icon3DExpense } from './Icons3D';
 
 interface ExpenseModalProps {
   open: boolean;
@@ -31,7 +32,6 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
 }) => {
   const [amountStr, setAmountStr] = useState('');
   const [date, setDate] = useState(getLocalDateString());
-  const [time, setTime] = useState(getLocalTimeString());
   const [category, setCategory] = useState<ExpenseCategory>('Gasolina e combustível');
   const [description, setDescription] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>('Pix');
@@ -44,14 +44,12 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
     if (editingExpense) {
       setAmountStr(centsToInputString(editingExpense.amountCents));
       setDate(editingExpense.date);
-      setTime(editingExpense.time);
       setCategory(editingExpense.category);
       setDescription(editingExpense.description);
       setPaymentMethod(editingExpense.paymentMethod || '');
     } else {
       setAmountStr('');
       setDate(getLocalDateString());
-      setTime(getLocalTimeString());
       setCategory('Gasolina e combustível');
       setDescription('');
       setPaymentMethod('Pix');
@@ -73,10 +71,6 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
       setError('Selecione uma data válida.');
       return;
     }
-    if (!/^\d{2}:\d{2}$/.test(time)) {
-      setError('Selecione um horário válido.');
-      return;
-    }
 
     setSaving(true);
     try {
@@ -84,7 +78,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
         {
           amountCents,
           date,
-          time,
+          time: editingExpense ? editingExpense.time : getLocalTimeString(),
           category,
           description: cleanDesc,
           paymentMethod,
@@ -106,34 +100,37 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4 perspective-1000"
           role="dialog"
           aria-modal="true"
           aria-label={editingExpense ? 'Editar despesa' : 'Adicionar gasto'}
         >
           <motion.div
-            initial={{ opacity: 0, y: 36 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 36 }}
-            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-white/15 bg-[#121218] p-6 pb-safe shadow-2xl"
+            initial={{ opacity: 0, y: 40, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 36, scale: 0.96 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className="card-3d-modal w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[#FF0080]/40 p-6 pb-safe"
           >
-            <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden" />
+            <div className="w-12 h-1.5 rounded-full bg-[#FF0080]/40 mx-auto mb-4 sm:hidden" />
 
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-white/10">
-              <div>
-                <h2 className="font-display text-xl font-bold text-white">
-                  {editingExpense ? 'Editar despesa' : 'Novo gasto'}
-                </h2>
-                <p className="text-xs text-white/60 mt-0.5">
-                  Abate automaticamente no lucro líquido
-                </p>
+              <div className="flex items-center gap-3 min-w-0">
+                <Icon3DExpense className="w-11 h-11 shrink-0 drop-shadow-[0_6px_14px_rgba(255,0,128,0.4)]" />
+                <div className="min-w-0">
+                  <h2 className="font-display text-xl font-extrabold text-white tracking-tight">
+                    {editingExpense ? 'Editar despesa' : 'Novo gasto 3D'}
+                  </h2>
+                  <p className="text-xs text-[#FFE4F0]/65 mt-0.5 truncate">
+                    Abate automaticamente no lucro líquido
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Fechar janela"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                className="btn-3d-dark min-w-[40px] min-h-[40px] rounded-xl border border-white/15 flex items-center justify-center text-white/75 hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -141,7 +138,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
 
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               <div>
-                <label htmlFor="expense-amount" className="block text-xs font-medium text-[#FFE4F0]/80 mb-1.5">
+                <label htmlFor="expense-amount" className="block text-xs font-semibold text-[#FFE4F0]/85 mb-1.5">
                   Valor da despesa (R$)
                 </label>
                 <div className="relative">
@@ -157,13 +154,13 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                     value={amountStr}
                     onChange={(e) => setAmountStr(e.target.value)}
                     placeholder="0,00"
-                    className="w-full min-h-[52px] rounded-2xl bg-[#08080B] border border-white/20 pl-12 pr-4 font-mono-num text-xl font-bold text-white placeholder:text-white/25 focus:outline-none focus:border-[#FF0080] focus:ring-2 focus:ring-[#FF0080]/25 transition"
+                    className="input-3d-well w-full min-h-[54px] rounded-2xl border border-[#FF0080]/40 pl-12 pr-4 font-mono-num text-xl font-bold text-white placeholder:text-white/25 focus:outline-none focus:border-[#FF0080] focus:ring-2 focus:ring-[#FF0080]/30 transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="expense-category" className="flex items-center gap-1.5 text-xs font-medium text-[#FFE4F0]/80 mb-1.5">
+                <label htmlFor="expense-category" className="flex items-center gap-1.5 text-xs font-semibold text-[#FFE4F0]/85 mb-1.5">
                   <Tag className="w-3.5 h-3.5 text-[#FF2D87]" />
                   Categoria
                 </label>
@@ -171,7 +168,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                   id="expense-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-                  className="w-full min-h-[46px] rounded-xl bg-[#08080B] border border-white/15 px-3.5 text-sm text-white focus:outline-none focus:border-[#FF0080] transition"
+                  className="input-3d-well w-full min-h-[46px] rounded-xl border border-white/15 px-3.5 text-base text-white focus:outline-none focus:border-[#FF0080] transition"
                 >
                   {EXPENSE_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat} className="bg-[#121218] text-white">
@@ -182,7 +179,22 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
               </div>
 
               <div>
-                <label htmlFor="expense-desc" className="flex items-center gap-1.5 text-xs font-medium text-[#FFE4F0]/80 mb-1.5">
+                <label htmlFor="expense-date" className="flex items-center gap-1.5 text-xs font-semibold text-[#FFE4F0]/85 mb-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-[#FF2D87]" />
+                  Data do gasto
+                </label>
+                <input
+                  id="expense-date"
+                  type="date"
+                  required
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="input-3d-well w-full min-h-[46px] rounded-xl border border-white/15 px-3.5 text-base text-white focus:outline-none focus:border-[#FF0080] transition"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="expense-desc" className="flex items-center gap-1.5 text-xs font-semibold text-[#FFE4F0]/85 mb-1.5">
                   <FileText className="w-3.5 h-3.5 text-[#FF2D87]" />
                   Descrição
                 </label>
@@ -193,43 +205,12 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Ex: Abastecimento Posto Shell, Almoço..."
-                  className="w-full min-h-[44px] rounded-xl bg-[#08080B] border border-white/15 px-3.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#FF0080] transition"
+                  className="input-3d-well w-full min-h-[46px] rounded-xl border border-white/15 px-3.5 text-base text-white placeholder:text-white/30 focus:outline-none focus:border-[#FF0080] transition"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="expense-date" className="flex items-center gap-1.5 text-xs font-medium text-[#FFE4F0]/80 mb-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-[#FF2D87]" />
-                    Data
-                  </label>
-                  <input
-                    id="expense-date"
-                    type="date"
-                    required
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl bg-[#08080B] border border-white/15 px-3 text-sm text-white focus:outline-none focus:border-[#FF0080] transition"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="expense-time" className="flex items-center gap-1.5 text-xs font-medium text-[#FFE4F0]/80 mb-1.5">
-                    <Clock className="w-3.5 h-3.5 text-[#FF2D87]" />
-                    Horário
-                  </label>
-                  <input
-                    id="expense-time"
-                    type="time"
-                    required
-                    value={time}
-                    onChange={(e) => setTime(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl bg-[#08080B] border border-white/15 px-3 text-sm text-white focus:outline-none focus:border-[#FF0080] transition"
-                  />
-                </div>
-              </div>
-
               <div>
-                <span className="flex items-center gap-1.5 text-xs font-medium text-[#FFE4F0]/80 mb-1.5">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-[#FFE4F0]/85 mb-2">
                   <CreditCard className="w-3.5 h-3.5 text-[#FF2D87]" />
                   Forma de pagamento (opcional)
                 </span>
@@ -239,10 +220,10 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                       key={method}
                       type="button"
                       onClick={() => setPaymentMethod(paymentMethod === method ? '' : method)}
-                      className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold border transition whitespace-nowrap cursor-pointer ${
+                      className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold border transition whitespace-nowrap cursor-pointer ${
                         paymentMethod === method
-                          ? 'border-[#FF0080] bg-[#FF0080]/20 text-white'
-                          : 'border-white/10 bg-[#08080B] text-white/65 hover:text-white'
+                          ? 'chip-3d-active border-[#FFE4F0]/50 text-white'
+                          : 'chip-3d-idle border-white/12 text-white/70 hover:text-white'
                       }`}
                     >
                       {method}
@@ -252,7 +233,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
               </div>
 
               {error && (
-                <p role="alert" className="text-xs text-red-300 bg-red-500/10 border border-red-500/35 rounded-xl px-3 py-2">
+                <p role="alert" className="text-xs text-red-300 bg-red-500/15 border border-red-500/40 rounded-xl px-3 py-2">
                   {error}
                 </p>
               )}
@@ -262,14 +243,14 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                   type="button"
                   onClick={onClose}
                   disabled={saving}
-                  className="min-h-[46px] px-5 rounded-xl border border-white/15 bg-white/5 text-sm font-medium text-white hover:bg-white/10 transition cursor-pointer"
+                  className="btn-3d-dark min-h-[48px] px-5 rounded-xl border border-white/15 text-sm font-semibold text-white cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 min-h-[46px] rounded-xl bg-white text-[#08080B] text-sm font-bold hover:bg-[#FFE4F0] disabled:opacity-60 transition cursor-pointer"
+                  className="btn-3d-pink flex-1 min-h-[48px] rounded-xl text-sm font-extrabold text-white disabled:opacity-60 cursor-pointer"
                 >
                   {saving ? 'Salvando...' : editingExpense ? 'Salvar alterações' : 'Registrar gasto'}
                 </button>

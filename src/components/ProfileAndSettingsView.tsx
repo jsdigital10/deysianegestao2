@@ -3,11 +3,8 @@ import { motion } from 'motion/react';
 import {
   Car,
   Check,
-  Clock,
   Crown,
   LogOut,
-  Play,
-  Square,
   Target,
   Trash2,
   User,
@@ -23,14 +20,12 @@ import {
   PLATFORMS,
   Ride,
   RidePlatform,
-  WorkSession,
 } from '../types/finance';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
   centsToInputString,
   formatBRL,
-  formatDuration,
   getPeriodRange,
   parseBRLInputToCents,
 } from '../utils/formatters';
@@ -38,18 +33,14 @@ import { GoalInput } from '../hooks/useFinanceData';
 import { BrandLogo } from './BrandLogo';
 import { PWAInstallButton } from './PWAInstallButton';
 import { playSoundEffect } from '../utils/sound';
+import { Tilt3DCard } from './Tilt3DCard';
 
 interface ProfileAndSettingsViewProps {
   rides: Ride[];
   expenses: Expense[];
   goals: Goal[];
-  workSessions: WorkSession[];
-  activeSession: WorkSession | null;
   onUpsertGoal: (input: GoalInput) => Promise<void>;
   onDeleteGoal: (goalId: string) => Promise<void>;
-  onStartSession: () => Promise<void>;
-  onFinishSession: (session: WorkSession) => Promise<void>;
-  onDeleteSession: (sessionId: string) => Promise<void>;
 }
 
 const GOAL_DEFS: Array<{ type: GoalType; defaultTitle: string; subtitle: string }> = [
@@ -63,13 +54,8 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
   rides,
   expenses,
   goals,
-  workSessions,
-  activeSession,
   onUpsertGoal,
   onDeleteGoal,
-  onStartSession,
-  onFinishSession,
-  onDeleteSession,
 }) => {
   const { user, profile, preferences, updateUserProfile, updatePreferences, logout } = useAuth();
   const { showToast } = useToast();
@@ -194,7 +180,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Profile & Brand Header */}
-      <div className="card-3d-hero rounded-3xl border border-[#FF0080]/35 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <Tilt3DCard intensity={3} className="card-3d-hero rounded-3xl border border-[#FF0080]/40 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <BrandLogo variant="sidebar" />
           <div className="sm:border-l sm:border-white/10 sm:pl-4 min-w-0">
@@ -210,13 +196,13 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
           <button
             type="button"
             onClick={logout}
-            className="min-h-[40px] px-4 rounded-xl border border-red-500/35 bg-red-500/15 text-xs font-semibold text-red-200 inline-flex items-center gap-2 hover:bg-red-500/25 transition cursor-pointer"
+            className="btn-3d-dark min-h-[40px] px-4 rounded-xl border border-red-500/40 text-xs font-semibold text-red-200 inline-flex items-center gap-2 hover:border-red-400 transition cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             <span>Sair da conta</span>
           </button>
         </div>
-      </div>
+      </Tilt3DCard>
 
       {/* Grid: Driver Profile + App Settings */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -225,7 +211,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleSaveProfile}
-          className="lg:col-span-7 card-3d-surface rounded-2xl border border-white/10 p-5 space-y-4"
+          className="lg:col-span-7 card-3d-surface rounded-2xl border border-white/12 p-5 space-y-4"
         >
           <div className="flex items-center gap-2 pb-3 border-b border-white/10">
             <User className="w-4 h-4 text-[#FF2D87]" />
@@ -244,7 +230,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
                 maxLength={120}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl bg-[#08080B] border border-white/15 px-3.5 text-sm text-white focus:outline-none focus:border-[#FF0080]"
+                className="input-3d-well w-full min-h-[42px] rounded-xl border border-white/15 px-3.5 text-base text-white focus:outline-none focus:border-[#FF0080]"
               />
             </div>
 
@@ -259,7 +245,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
                 value={vehicleModel}
                 onChange={(e) => setVehicleModel(e.target.value)}
                 placeholder="Ex: Chevrolet Onix Preto"
-                className="w-full min-h-[42px] rounded-xl bg-[#08080B] border border-white/15 px-3.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#FF0080]"
+                className="input-3d-well w-full min-h-[42px] rounded-xl border border-white/15 px-3.5 text-base text-white placeholder:text-white/30 focus:outline-none focus:border-[#FF0080]"
               />
             </div>
 
@@ -274,7 +260,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
                 value={vehiclePlate}
                 onChange={(e) => setVehiclePlate(e.target.value)}
                 placeholder="Ex: ABC-1D23"
-                className="w-full min-h-[42px] rounded-xl bg-[#08080B] border border-white/15 px-3.5 text-sm text-white placeholder:text-white/30 uppercase focus:outline-none focus:border-[#FF0080]"
+                className="input-3d-well w-full min-h-[42px] rounded-xl border border-white/15 px-3.5 text-base text-white placeholder:text-white/30 uppercase focus:outline-none focus:border-[#FF0080]"
               />
             </div>
 
@@ -289,7 +275,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="Ex: São Paulo - SP"
-                className="w-full min-h-[42px] rounded-xl bg-[#08080B] border border-white/15 px-3.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#FF0080]"
+                className="input-3d-well w-full min-h-[42px] rounded-xl border border-white/15 px-3.5 text-base text-white placeholder:text-white/30 focus:outline-none focus:border-[#FF0080]"
               />
             </div>
           </div>
@@ -297,7 +283,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
           <button
             type="submit"
             disabled={savingProfile}
-            className="min-h-[42px] px-5 rounded-xl btn-3d-pink text-xs font-semibold text-white inline-flex items-center gap-2 transition cursor-pointer"
+            className="min-h-[44px] px-5 rounded-xl btn-3d-pink text-xs font-bold text-white inline-flex items-center gap-2 transition cursor-pointer"
           >
             <Check className="w-4 h-4" />
             <span>{savingProfile ? 'Salvando...' : 'Salvar perfil'}</span>
@@ -309,7 +295,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
-          className="lg:col-span-5 card-3d-surface rounded-2xl border border-white/10 p-5 space-y-4"
+          className="lg:col-span-5 card-3d-surface rounded-2xl border border-white/12 p-5 space-y-4"
         >
           <div className="flex items-center gap-2 pb-3 border-b border-white/10">
             <Car className="w-4 h-4 text-[#FF2D87]" />
@@ -317,7 +303,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
           </div>
 
           {/* Sound Toggle */}
-          <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#08080B] border border-white/10">
+          <div className="input-3d-well flex items-center justify-between gap-3 p-3.5 rounded-xl border border-white/10">
             <div className="flex items-center gap-3">
               {preferences?.soundEnabled ?? true ? (
                 <Volume2 className="w-5 h-5 text-[#FF2D87]" />
@@ -359,7 +345,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
                   showToast('Plataforma padrão atualizada!')
                 )
               }
-              className="w-full min-h-[42px] rounded-xl bg-[#08080B] border border-white/15 px-3 text-sm text-white focus:outline-none focus:border-[#FF0080]"
+              className="input-3d-well w-full min-h-[42px] rounded-xl border border-white/15 px-3 text-base text-white focus:outline-none focus:border-[#FF0080]"
             >
               {PLATFORMS.map((p) => (
                 <option key={p} value={p}>
@@ -382,7 +368,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
                   showToast('Pagamento padrão atualizado!')
                 )
               }
-              className="w-full min-h-[42px] rounded-xl bg-[#08080B] border border-white/15 px-3 text-sm text-white focus:outline-none focus:border-[#FF0080]"
+              className="input-3d-well w-full min-h-[42px] rounded-xl border border-white/15 px-3 text-base text-white focus:outline-none focus:border-[#FF0080]"
             >
               {PAYMENT_METHODS.map((m) => (
                 <option key={m} value={m}>
@@ -395,7 +381,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
       </div>
 
       {/* Metas de Faturamento */}
-      <div className="card-3d-surface rounded-2xl border border-white/10 p-5 space-y-4">
+      <div className="card-3d-surface rounded-2xl border border-white/12 p-5 space-y-4">
         <div className="flex items-center gap-2 pb-3 border-b border-white/10">
           <Target className="w-4 h-4 text-[#FF2D87]" />
           <div>
@@ -415,7 +401,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
             return (
               <div
                 key={def.type}
-                className="rounded-2xl bg-[#08080B] border border-white/10 p-4 space-y-3"
+                className="input-3d-well rounded-2xl border border-white/10 p-4 space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -447,7 +433,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
                         Meta {formatBRL(target)} ({pct}%)
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                    <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
                       <div
                         style={{ width: `${pct}%` }}
                         className="h-full rounded-full bg-gradient-to-r from-[#FF0080] to-[#FF2D87] transition-all duration-500"
@@ -457,7 +443,7 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
                 )}
 
                 <div className="flex items-center gap-2">
-                  <div className="relative flex-1">
+                  <div className="relative flex-1 min-w-0">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono-num text-[#FF2D87]">
                       R$
                     </span>
@@ -470,13 +456,13 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
                         setGoalInputs((prev) => ({ ...prev, [def.type]: e.target.value }))
                       }
                       placeholder="Ex: 350,00"
-                      className="w-full min-h-[40px] rounded-xl bg-[#121218] border border-white/15 pl-9 pr-3 font-mono-num text-sm text-white focus:outline-none focus:border-[#FF0080]"
+                      className="w-full min-h-[42px] rounded-xl bg-[#121218] border border-white/15 pl-9 pr-3 font-mono-num text-base text-white focus:outline-none focus:border-[#FF0080]"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={() => handleSaveGoal(def.type, def.defaultTitle)}
-                    className="min-h-[40px] px-4 rounded-xl bg-[#FF0080]/20 border border-[#FF0080]/45 text-xs font-semibold text-white hover:bg-[#FF0080] transition whitespace-nowrap cursor-pointer"
+                    className="btn-3d-pink min-h-[42px] px-4 rounded-xl text-xs font-bold text-white whitespace-nowrap cursor-pointer"
                   >
                     Salvar meta
                   </button>
@@ -485,106 +471,6 @@ export const ProfileAndSettingsView: React.FC<ProfileAndSettingsViewProps> = ({
             );
           })}
         </div>
-      </div>
-
-      {/* Histórico de Jornadas */}
-      <div className="card-3d-surface rounded-2xl border border-white/10 p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[#FF2D87]" />
-            <div>
-              <h2 className="font-display text-base font-bold text-white">Histórico de Jornadas</h2>
-              <p className="text-xs text-white/55">Turnos registrados e lucro por hora</p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => (activeSession ? onFinishSession(activeSession) : onStartSession())}
-            className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer ${
-              activeSession
-                ? 'bg-white text-[#08080B] hover:bg-[#FFE4F0]'
-                : 'btn-3d-pink text-white'
-            }`}
-          >
-            {activeSession ? (
-              <>
-                <Square className="w-3.5 h-3.5 fill-current" />
-                <span>Finalizar jornada</span>
-              </>
-            ) : (
-              <>
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Iniciar jornada</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        {workSessions.length === 0 ? (
-          <p className="py-6 text-center text-xs text-white/55">
-            Nenhuma jornada registrada ainda. Clique em “Iniciar jornada” ao começar a dirigir.
-          </p>
-        ) : (
-          <div className="divide-y divide-white/8">
-            {workSessions.slice(0, 15).map((s) => {
-              const startStr = new Date(s.startedAtMs).toLocaleString('pt-BR', {
-                day: '2-digit',
-                month: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-              });
-              const endStr = s.endedAtMs
-                ? new Date(s.endedAtMs).toLocaleTimeString('pt-BR', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })
-                : 'Em andamento';
-              const net = s.revenueCents - s.expensesCents;
-              const hours = Math.max(0.05, s.durationMinutes / 60);
-              const hourly = s.status === 'completed' ? Math.round(net / hours) : 0;
-
-              return (
-                <div
-                  key={s.id}
-                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-white">
-                      {startStr} → {endStr}
-                    </p>
-                    <p className="text-xs text-white/55 mt-0.5">
-                      {s.status === 'active'
-                        ? 'Turno em andamento'
-                        : `${formatDuration(s.durationMinutes)} · ${s.ridesCount} corridas`}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    {s.status === 'completed' && (
-                      <div className="text-right">
-                        <div className="font-mono-num text-sm font-bold text-white">
-                          {formatBRL(s.revenueCents)}
-                        </div>
-                        <div className="font-mono-num text-[11px] text-[#FF2D87]">
-                          {formatBRL(hourly)}/h líquido
-                        </div>
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onDeleteSession(s.id)}
-                      aria-label="Excluir jornada"
-                      className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-white/40 hover:text-red-400 hover:bg-red-500/10 transition cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
     </div>
   );

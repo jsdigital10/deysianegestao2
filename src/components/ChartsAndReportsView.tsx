@@ -406,20 +406,20 @@ const BarPairChart3D: React.FC<{
                   <div className="text-[#FF2D87] font-mono-num">-{formatBRL(d.expense)}</div>
                 </div>
               )}
-              <div className="w-full flex items-end justify-center gap-1 h-32">
-                {/* 3D Extruded Pink Bar */}
+              <div className="w-full flex items-end justify-center gap-1.5 h-32">
+                {/* 3D Extruded Pink Column */}
                 <motion.div
                   initial={{ height: 0 }}
                   animate={{ height: `${revH}%` }}
                   transition={{ duration: 0.45, delay: i * 0.04 }}
-                  className="w-3 sm:w-4 rounded-t-md bg-gradient-to-br from-[#FF5CB0] via-[#FF0080] to-[#9E004E] shadow-[3px_0_0_0_rgba(140,0,70,0.7),0_-2px_0_0_rgba(255,228,240,0.45)]"
+                  className="relative w-3.5 sm:w-4 rounded-t-md bg-gradient-to-br from-[#FF6BB8] via-[#FF0080] to-[#910048] shadow-[4px_0_0_0_rgba(115,0,58,0.85),0_-3px_0_0_rgba(255,228,240,0.55)]"
                 />
-                {/* 3D Extruded Slate Bar */}
+                {/* 3D Extruded Slate Column */}
                 <motion.div
                   initial={{ height: 0 }}
                   animate={{ height: `${expH}%` }}
                   transition={{ duration: 0.45, delay: i * 0.04 + 0.05 }}
-                  className="w-2.5 sm:w-3 rounded-t-md bg-gradient-to-br from-white/55 to-white/20 shadow-[2px_0_0_0_rgba(255,255,255,0.12)]"
+                  className="w-2.5 sm:w-3 rounded-t-md bg-gradient-to-br from-white/65 via-white/35 to-white/15 shadow-[3px_0_0_0_rgba(255,255,255,0.14),0_-2px_0_0_rgba(255,255,255,0.35)]"
                 />
               </div>
               <span className="text-[10px] font-mono-num text-white/55">{d.label}</span>

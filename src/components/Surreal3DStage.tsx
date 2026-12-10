@@ -6,23 +6,20 @@ import { OFFICIAL_BRAND_IMAGE } from './BrandLogo';
 interface Surreal3DStageProps {
   className?: string;
   compact?: boolean;
-  activeShift?: boolean;
 }
 
 const _dummy = new THREE.Object3D();
 
+/**
+ * Car-free surreal 3D spatial backdrop with levitating neon-pink crown,
+ * glowing orbital rings, reflective horizon grid, and orbiting financial prisms.
+ */
 export const Surreal3DStage: React.FC<Surreal3DStageProps> = ({
   className = '',
   compact = false,
-  activeShift = false,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const activeShiftRef = useRef(activeShift);
   const [webglFailed, setWebglFailed] = useState(false);
-
-  useEffect(() => {
-    activeShiftRef.current = activeShift;
-  }, [activeShift]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -68,11 +65,9 @@ export const Surreal3DStage: React.FC<Surreal3DStageProps> = ({
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.15;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(initWidth, initHeight);
-    renderer.shadowMap.enabled = !isSoftwareGl;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
@@ -81,340 +76,130 @@ export const Surreal3DStage: React.FC<Surreal3DStageProps> = ({
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x08080b);
-    scene.fog = new THREE.FogExp2(0x08080b, 0.048);
+    scene.fog = new THREE.FogExp2(0x08080b, 0.052);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
     pmremGenerator.dispose();
 
-    const camera = new THREE.PerspectiveCamera(40, initWidth / initHeight, 0.1, 100);
-    camera.position.set(4.3, 2.25, 5.4);
-    camera.lookAt(0, 0.7, 0);
+    const camera = new THREE.PerspectiveCamera(42, initWidth / initHeight, 0.1, 100);
+    camera.position.set(0, 2.0, 6.2);
+    camera.lookAt(0, 1.0, 0);
 
-    // Three-point studio + neon rim lighting
-    const hemiLight = new THREE.HemisphereLight(0xffe4f0, 0x110510, 0.85);
+    const hemiLight = new THREE.HemisphereLight(0xffe4f0, 0x110510, 0.9);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-    keyLight.position.set(5, 7, 4);
-    keyLight.castShadow = !isSoftwareGl;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.camera.near = 1;
-    keyLight.shadow.camera.far = 22;
-    keyLight.shadow.camera.left = -5;
-    keyLight.shadow.camera.right = 5;
-    keyLight.shadow.camera.top = 5;
-    keyLight.shadow.camera.bottom = -5;
-    keyLight.shadow.bias = -0.0005;
-    keyLight.shadow.normalBias = 0.02;
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    keyLight.position.set(4, 6, 4);
     scene.add(keyLight);
 
-    const pinkRimLight = new THREE.PointLight(0xff0080, 14, 18, 1.6);
-    pinkRimLight.position.set(-3.8, 2.2, -2.5);
+    const pinkRimLight = new THREE.PointLight(0xff0080, 16, 18, 1.5);
+    pinkRimLight.position.set(-3.2, 2.4, -2.0);
     scene.add(pinkRimLight);
 
-    const frontAccentLight = new THREE.PointLight(0xff2d87, 9, 14, 1.5);
-    frontAccentLight.position.set(2.5, 1.2, 4.2);
+    const frontAccentLight = new THREE.PointLight(0xff2d87, 10, 14, 1.5);
+    frontAccentLight.position.set(2.5, 1.4, 3.8);
     scene.add(frontAccentLight);
 
-    // Track disposable resources
     const disposables: Array<{ dispose: () => void }> = [envTex];
     const track = <T extends { dispose: () => void }>(item: T): T => {
       disposables.push(item);
       return item;
     };
 
-    // --- 1. Surreal Reflective Road & Neon Grid ---
-    const roadMat = track(
+    // Reflective obsidian ground + neon grid
+    const floorMat = track(
       new THREE.MeshStandardMaterial({
         color: 0x0b0b10,
-        roughness: 0.22,
-        metalness: 0.75,
+        roughness: 0.2,
+        metalness: 0.8,
       })
     );
-    const roadGeo = track(new THREE.PlaneGeometry(40, 40));
-    const roadMesh = new THREE.Mesh(roadGeo, roadMat);
-    roadMesh.rotation.x = -Math.PI / 2;
-    roadMesh.receiveShadow = true;
-    scene.add(roadMesh);
+    const floorGeo = track(new THREE.PlaneGeometry(40, 40));
+    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    scene.add(floorMesh);
 
     const gridHelper = new THREE.GridHelper(36, 36, 0xff0080, 0x3b0b26);
     gridHelper.position.y = 0.015;
     scene.add(gridHelper);
 
-    // Soft pink underbody halo on the ground
-    const glowCanvas = document.createElement('canvas');
-    glowCanvas.width = 256;
-    glowCanvas.height = 256;
-    const gCtx = glowCanvas.getContext('2d');
-    if (gCtx) {
-      const grad = gCtx.createRadialGradient(128, 128, 10, 128, 128, 126);
-      grad.addColorStop(0, 'rgba(255, 0, 128, 0.65)');
-      grad.addColorStop(0.55, 'rgba(255, 45, 135, 0.22)');
-      grad.addColorStop(1, 'rgba(8, 8, 11, 0)');
-      gCtx.fillStyle = grad;
-      gCtx.fillRect(0, 0, 256, 256);
-    }
-    const glowTex = track(new THREE.CanvasTexture(glowCanvas));
-    glowTex.colorSpace = THREE.SRGBColorSpace;
-    const underglowMat = track(
-      new THREE.MeshBasicMaterial({
-        map: glowTex,
-        transparent: true,
-        depthWrite: false,
-      })
-    );
-    const underglowGeo = track(new THREE.PlaneGeometry(4.8, 2.8));
-    const underglow = new THREE.Mesh(underglowGeo, underglowMat);
-    underglow.rotation.x = -Math.PI / 2;
-    underglow.position.y = 0.028;
-    scene.add(underglow);
-
-    // --- 2. Multi-Part Composite Black Luxury Sedan (10+ parts) ---
-    const carGroup = new THREE.Group();
-    scene.add(carGroup);
-
-    const blackCarPaint = track(
-      new THREE.MeshPhysicalMaterial({
-        color: 0x0f0f15,
-        metalness: 0.85,
-        roughness: 0.16,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
-      })
-    );
-    const darkGlassMat = track(
-      new THREE.MeshPhysicalMaterial({
-        color: 0x06070c,
-        metalness: 0.2,
-        roughness: 0.06,
-        clearcoat: 1.0,
-        transparent: true,
-        opacity: 0.9,
-      })
-    );
-    const chromeMat = track(
-      new THREE.MeshStandardMaterial({
-        color: 0xf4f4f8,
-        metalness: 0.96,
-        roughness: 0.14,
-      })
-    );
     const pinkNeonMat = track(
       new THREE.MeshStandardMaterial({
         color: 0xff0080,
         emissive: 0xff0080,
-        emissiveIntensity: 2.2,
-        roughness: 0.2,
-        metalness: 0.4,
-      })
-    );
-    const headlightMat = track(
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xffe4f0,
-        emissiveIntensity: 2.6,
-        roughness: 0.1,
-      })
-    );
-    const goldEmblemMat = track(
-      new THREE.MeshStandardMaterial({
-        color: 0xf5b82e,
-        emissive: 0x7a4f00,
-        emissiveIntensity: 0.4,
-        metalness: 0.9,
-        roughness: 0.2,
-      })
-    );
-    const tireMat = track(
-      new THREE.MeshStandardMaterial({
-        color: 0x16161b,
-        metalness: 0.1,
-        roughness: 0.85,
+        emissiveIntensity: 2.1,
+        roughness: 0.18,
+        metalness: 0.45,
       })
     );
 
-    // Sculpted lower body profile via ExtrudeGeometry
-    const bodyShape = new THREE.Shape();
-    bodyShape.moveTo(-1.85, 0.22);
-    bodyShape.lineTo(1.85, 0.22);
-    bodyShape.lineTo(1.94, 0.56);
-    bodyShape.lineTo(1.75, 0.72);
-    bodyShape.lineTo(0.88, 0.78);
-    bodyShape.lineTo(-1.72, 0.82);
-    bodyShape.lineTo(-1.9, 0.58);
-    bodyShape.closePath();
-
-    const bodyGeo = track(
-      new THREE.ExtrudeGeometry(bodyShape, {
-        depth: 1.48,
-        bevelEnabled: true,
-        bevelThickness: 0.08,
-        bevelSize: 0.06,
-        bevelSegments: 3,
-      })
-    );
-    bodyGeo.translate(0, 0, -0.74);
-    const bodyMesh = new THREE.Mesh(bodyGeo, blackCarPaint);
-    bodyMesh.castShadow = true;
-    bodyMesh.receiveShadow = true;
-    carGroup.add(bodyMesh);
-
-    // Sculpted cabin / roof profile
-    const cabinShape = new THREE.Shape();
-    cabinShape.moveTo(-1.25, 0.76);
-    cabinShape.lineTo(0.84, 0.74);
-    cabinShape.lineTo(0.32, 1.24);
-    cabinShape.lineTo(-0.78, 1.24);
-    cabinShape.closePath();
-
-    const cabinGeo = track(
-      new THREE.ExtrudeGeometry(cabinShape, {
-        depth: 1.22,
-        bevelEnabled: true,
-        bevelThickness: 0.05,
-        bevelSize: 0.05,
-        bevelSegments: 3,
-      })
-    );
-    cabinGeo.translate(0, 0, -0.61);
-    const cabinMesh = new THREE.Mesh(cabinGeo, darkGlassMat);
-    cabinMesh.castShadow = true;
-    carGroup.add(cabinMesh);
-
-    // Roof shell accent
-    const roofGeo = track(new THREE.BoxGeometry(1.16, 0.06, 1.18));
-    const roofMesh = new THREE.Mesh(roofGeo, blackCarPaint);
-    roofMesh.position.set(-0.22, 1.26, 0);
-    carGroup.add(roofMesh);
-
-    // Front grille + Chevrolet-inspired bowtie emblem
-    const grilleGeo = track(new THREE.BoxGeometry(0.08, 0.24, 1.04));
-    const grilleMesh = new THREE.Mesh(grilleGeo, chromeMat);
-    grilleMesh.position.set(1.94, 0.44, 0);
-    carGroup.add(grilleMesh);
-
-    const emblemGeo = track(new THREE.BoxGeometry(0.05, 0.07, 0.22));
-    const emblemMesh = new THREE.Mesh(emblemGeo, goldEmblemMat);
-    emblemMesh.position.set(1.98, 0.46, 0);
-    carGroup.add(emblemMesh);
-
-    // LED Headlights
-    const headlightGeo = track(new THREE.BoxGeometry(0.1, 0.09, 0.32));
-    [-0.58, 0.58].forEach((zPos) => {
-      const hl = new THREE.Mesh(headlightGeo, headlightMat);
-      hl.position.set(1.92, 0.56, zPos);
-      carGroup.add(hl);
-    });
-
-    // Rear neon pink taillight bar
-    const tailGeo = track(new THREE.BoxGeometry(0.08, 0.08, 1.38));
-    const tailMesh = new THREE.Mesh(tailGeo, pinkNeonMat);
-    tailMesh.position.set(-1.91, 0.64, 0);
-    carGroup.add(tailMesh);
-
-    // Side pink neon trim strips
-    const trimGeo = track(new THREE.BoxGeometry(2.4, 0.035, 0.04));
-    [-0.81, 0.81].forEach((zPos) => {
-      const strip = new THREE.Mesh(trimGeo, pinkNeonMat);
-      strip.position.set(0, 0.25, zPos);
-      carGroup.add(strip);
-    });
-
-    // 4 Detailed Wheels (tire + rim + glowing pink caliper ring)
-    const wheelPositions: Array<[number, number]> = [
-      [1.18, 0.78],
-      [1.18, -0.78],
-      [-1.18, 0.78],
-      [-1.18, -0.78],
-    ];
-    const tireGeo = track(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 24));
-    tireGeo.rotateX(Math.PI / 2);
-    const rimGeo = track(new THREE.CylinderGeometry(0.21, 0.21, 0.24, 16));
-    rimGeo.rotateX(Math.PI / 2);
-    const wheelRingGeo = track(new THREE.TorusGeometry(0.22, 0.018, 8, 24));
-
-    const wheels: THREE.Group[] = [];
-    wheelPositions.forEach(([wx, wz]) => {
-      const wg = new THREE.Group();
-      wg.position.set(wx, 0.32, wz);
-      const tire = new THREE.Mesh(tireGeo, tireMat);
-      tire.castShadow = true;
-      const rim = new THREE.Mesh(rimGeo, chromeMat);
-      const ring = new THREE.Mesh(wheelRingGeo, pinkNeonMat);
-      ring.position.z = wz > 0 ? 0.12 : -0.12;
-      wg.add(tire, rim, ring);
-      carGroup.add(wg);
-      wheels.push(wg);
-    });
-
-    // --- 3. Levitating 3D Pink Crown above the car ---
-    const crownGroup = new THREE.Group();
-    crownGroup.position.set(-0.2, 2.02, 0);
-    scene.add(crownGroup);
-
-    const crownBaseGeo = track(new THREE.TorusGeometry(0.46, 0.06, 14, 32));
-    crownBaseGeo.rotateX(Math.PI / 2);
-    const crownBase = new THREE.Mesh(crownBaseGeo, pinkNeonMat);
-    crownGroup.add(crownBase);
-
-    const peakGeo = track(new THREE.ConeGeometry(0.11, 0.42, 4));
-    const pearlGeo = track(new THREE.SphereGeometry(0.065, 14, 14));
     const pearlMat = track(
       new THREE.MeshPhysicalMaterial({
         color: 0xffe4f0,
         emissive: 0xff2d87,
-        emissiveIntensity: 0.55,
+        emissiveIntensity: 0.6,
         metalness: 0.3,
-        roughness: 0.12,
+        roughness: 0.1,
         clearcoat: 1,
       })
     );
 
+    // Levitating 3D Pink Crown centerpiece
+    const crownGroup = new THREE.Group();
+    crownGroup.position.set(0, 1.35, 0);
+    scene.add(crownGroup);
+
+    const crownBaseGeo = track(new THREE.TorusGeometry(0.68, 0.08, 16, 40));
+    crownBaseGeo.rotateX(Math.PI / 2);
+    crownGroup.add(new THREE.Mesh(crownBaseGeo, pinkNeonMat));
+
+    const peakGeo = track(new THREE.ConeGeometry(0.15, 0.56, 4));
+    const pearlGeo = track(new THREE.SphereGeometry(0.085, 16, 16));
     for (let i = 0; i < 5; i++) {
       const angle = (i / 5) * Math.PI * 2;
-      const px = Math.cos(angle) * 0.44;
-      const pz = Math.sin(angle) * 0.44;
+      const px = Math.cos(angle) * 0.65;
+      const pz = Math.sin(angle) * 0.65;
       const peak = new THREE.Mesh(peakGeo, pinkNeonMat);
-      peak.position.set(px, 0.2, pz);
+      peak.position.set(px, 0.28, pz);
       peak.rotation.y = -angle;
       const pearl = new THREE.Mesh(pearlGeo, pearlMat);
-      pearl.position.set(px, 0.44, pz);
+      pearl.position.set(px, 0.6, pz);
       crownGroup.add(peak, pearl);
     }
 
-    // --- 4. Orbiting 3D Financial Prisms & Road Light Streaks (InstancedMesh) ---
-    const streakCount = 28;
-    const streakGeo = track(new THREE.BoxGeometry(0.75, 0.025, 0.045));
-    const streakMat = track(
+    // Surreal Neon Orbital Halo Rings
+    const haloMat = track(
       new THREE.MeshBasicMaterial({
         color: 0xff2d87,
         transparent: true,
-        opacity: 0.7,
+        opacity: 0.45,
       })
     );
-    const streaksMesh = new THREE.InstancedMesh(streakGeo, streakMat, streakCount);
-    streaksMesh.frustumCulled = false;
-    scene.add(streaksMesh);
+    const haloGeo1 = track(new THREE.TorusGeometry(1.55, 0.02, 10, 64));
+    const haloRing1 = new THREE.Mesh(haloGeo1, haloMat);
+    haloRing1.position.set(0, 1.35, 0);
+    haloRing1.rotation.x = 1.1;
+    scene.add(haloRing1);
 
-    const streakData = Array.from({ length: streakCount }, (_, i) => ({
-      x: (Math.random() - 0.5) * 28,
-      y: 0.04,
-      z: (i % 2 === 0 ? 1 : -1) * (2.2 + Math.random() * 8),
-      speed: 5 + Math.random() * 6,
-      scale: 0.6 + Math.random() * 1.4,
-    }));
+    const haloGeo2 = track(new THREE.TorusGeometry(2.05, 0.015, 10, 64));
+    const haloRing2 = new THREE.Mesh(haloGeo2, haloMat);
+    haloRing2.position.set(0, 1.35, 0);
+    haloRing2.rotation.x = -0.85;
+    haloRing2.rotation.y = 0.6;
+    scene.add(haloRing2);
 
-    const prismCount = 24;
-    const prismGeo = track(new THREE.OctahedronGeometry(0.14, 0));
+    // Orbiting 3D Financial Prisms
+    const prismCount = 26;
+    const prismGeo = track(new THREE.OctahedronGeometry(0.16, 0));
     const prismMat = track(
       new THREE.MeshPhysicalMaterial({
         color: 0xff2d87,
         emissive: 0xff0080,
-        emissiveIntensity: 0.65,
+        emissiveIntensity: 0.7,
         metalness: 0.85,
-        roughness: 0.15,
+        roughness: 0.14,
         clearcoat: 1.0,
       })
     );
@@ -424,29 +209,28 @@ export const Surreal3DStage: React.FC<Surreal3DStageProps> = ({
 
     const prismOrbits = Array.from({ length: prismCount }, (_, i) => ({
       angle: (i / prismCount) * Math.PI * 2,
-      radius: 2.6 + (i % 4) * 0.75,
-      height: 0.5 + (i % 5) * 0.42,
-      speed: 0.25 + (i % 3) * 0.12,
-      scale: 0.75 + (i % 3) * 0.25,
+      radius: 2.2 + (i % 4) * 0.85,
+      height: 0.45 + (i % 5) * 0.45,
+      speed: 0.25 + (i % 3) * 0.1,
+      scale: 0.7 + (i % 3) * 0.25,
     }));
 
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
     }
 
-    // Pointer / Touch parallax
-    let targetCamAzimuth = 0.68;
-    let targetCamElev = 0.36;
-    let currentAzimuth = 0.68;
-    let currentElev = 0.36;
+    let targetCamAzimuth = 0;
+    let targetCamElev = 0.3;
+    let currentAzimuth = 0;
+    let currentElev = 0.3;
 
     const handlePointerMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      targetCamAzimuth = 0.68 + nx * 0.34;
-      targetCamElev = THREE.MathUtils.clamp(0.36 - ny * 0.14, 0.2, 0.58);
+      targetCamAzimuth = nx * 0.35;
+      targetCamElev = THREE.MathUtils.clamp(0.3 - ny * 0.14, 0.16, 0.52);
     };
     container.addEventListener('pointermove', handlePointerMove, { passive: true });
 
@@ -461,9 +245,7 @@ export const Surreal3DStage: React.FC<Surreal3DStageProps> = ({
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
 
-    const onContextLost = (e: Event) => {
-      e.preventDefault();
-    };
+    const onContextLost = (e: Event) => e.preventDefault();
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
 
     const clock = new THREE.Clock();
@@ -495,52 +277,30 @@ export const Surreal3DStage: React.FC<Surreal3DStageProps> = ({
       if (disposed) return;
       const delta = Math.min(clock.getDelta(), 0.08);
       const elapsed = clock.getElapsedTime();
-      const shiftBoost = activeShiftRef.current ? 1.85 : 1.0;
 
-      // Smooth camera orbit damping
       currentAzimuth = THREE.MathUtils.damp(currentAzimuth, targetCamAzimuth, 4.5, delta);
       currentElev = THREE.MathUtils.damp(currentElev, targetCamElev, 4.5, delta);
-      const camDist = compact ? 6.4 : 5.9;
+      const camDist = compact ? 6.5 : 6.0;
       camera.position.set(
         Math.sin(currentAzimuth) * camDist,
-        Math.sin(currentElev) * camDist * 0.72 + 0.65,
+        Math.sin(currentElev) * camDist * 0.65 + 0.7,
         Math.cos(currentAzimuth) * camDist
       );
-      camera.lookAt(0, 0.72, 0);
+      camera.lookAt(0, 1.15, 0);
 
-      // Subtle floating car suspension & spinning wheels
-      carGroup.position.y = Math.sin(elapsed * 2.1) * 0.03;
-      wheels.forEach((w) => {
-        w.rotation.z -= delta * 5.2 * shiftBoost;
-      });
+      crownGroup.position.y = 1.35 + Math.sin(elapsed * 2.2) * 0.14;
+      crownGroup.rotation.y = elapsed * 0.7;
 
-      // Levitating pink crown
-      crownGroup.position.y = 2.04 + Math.sin(elapsed * 2.6) * 0.1;
-      crownGroup.rotation.y = elapsed * 0.85;
+      haloRing1.rotation.z = elapsed * 0.45;
+      haloRing2.rotation.z = -elapsed * 0.35;
+      gridHelper.position.z = (elapsed * 1.4) % 1;
 
-      // Grid forward cruise illusion
-      gridHelper.position.x = -((elapsed * 2.4 * shiftBoost) % 1);
-
-      // Update speed streaks
-      for (let i = 0; i < streakCount; i++) {
-        const s = streakData[i];
-        s.x -= s.speed * shiftBoost * delta;
-        if (s.x < -14) s.x = 14;
-        _dummy.position.set(s.x, s.y, s.z);
-        _dummy.rotation.set(0, 0, 0);
-        _dummy.scale.set(s.scale * shiftBoost, 1, 1);
-        _dummy.updateMatrix();
-        streaksMesh.setMatrixAt(i, _dummy.matrix);
-      }
-      streaksMesh.instanceMatrix.needsUpdate = true;
-
-      // Update orbiting financial prisms
       for (let i = 0; i < prismCount; i++) {
         const p = prismOrbits[i];
-        const a = p.angle + elapsed * p.speed * shiftBoost;
+        const a = p.angle + elapsed * p.speed;
         _dummy.position.set(
           Math.cos(a) * p.radius,
-          p.height + Math.sin(elapsed * 2 + i) * 0.14,
+          p.height + Math.sin(elapsed * 2 + i) * 0.16,
           Math.sin(a) * p.radius
         );
         _dummy.rotation.set(elapsed * 0.9 + i, elapsed * 1.1, 0);
@@ -582,7 +342,7 @@ export const Surreal3DStage: React.FC<Surreal3DStageProps> = ({
           src={OFFICIAL_BRAND_IMAGE}
           alt="Deysiane Gestão"
           referrerPolicy="no-referrer"
-          className="w-full h-full object-cover opacity-35"
+          className="w-full h-full object-cover opacity-30"
         />
       </div>
     );

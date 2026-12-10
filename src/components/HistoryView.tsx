@@ -189,18 +189,18 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           <button
             type="button"
             onClick={onOpenAddRide}
-            className="btn-3d-pink min-h-[42px] px-4 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="btn-3d-pink min-h-[46px] px-4 sm:px-5 rounded-xl text-xs sm:text-sm font-bold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>+ Corrida</span>
+            <span>+ Adicionar corrida</span>
           </button>
           <button
             type="button"
             onClick={onOpenAddExpense}
-            className="btn-3d-dark min-h-[42px] px-4 rounded-xl border border-white/15 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 hover:border-[#FF2D87]/60 whitespace-nowrap cursor-pointer"
+            className="btn-3d-expense min-h-[46px] px-4 sm:px-5 rounded-xl border border-[#FF0080]/45 text-xs sm:text-sm font-bold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-4 h-4 text-[#FF2D87]" />
-            <span>+ Gasto</span>
+            <span>+ Adicionar gasto</span>
           </button>
         </div>
       </div>
@@ -244,7 +244,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 onClick={() => setTypeFilter(t.id)}
                 className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
                   typeFilter === t.id
-                    ? 'bg-gradient-to-b from-[#FF2D87] to-[#FF0080] text-white'
+                    ? 'chip-3d-active text-white'
                     : 'text-white/65 hover:text-white'
                 }`}
               >
@@ -260,7 +260,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar plataforma, categoria..."
-              className="w-full min-h-[42px] rounded-xl bg-[#08080B] border border-white/15 pl-10 pr-4 text-base text-white placeholder:text-white/35 focus:outline-none focus:border-[#FF0080] transition"
+              className="input-3d-well w-full min-h-[42px] rounded-xl border border-white/15 pl-10 pr-4 text-base text-white placeholder:text-white/35 focus:outline-none focus:border-[#FF0080] transition"
             />
           </div>
 
@@ -270,7 +270,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               aria-label="Ordenar movimentações"
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-              className="w-full sm:w-auto min-h-[42px] rounded-xl bg-[#08080B] border border-white/15 px-3 text-base text-white focus:outline-none focus:border-[#FF0080]"
+              className="input-3d-well w-full sm:w-auto min-h-[42px] rounded-xl border border-white/15 px-3 text-base text-white focus:outline-none focus:border-[#FF0080]"
             >
               <option value="newest">Mais recentes</option>
               <option value="oldest">Mais antigas</option>
@@ -288,7 +288,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               aria-label="Data inicial"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="flex-1 sm:flex-none min-w-0 min-h-[38px] rounded-lg bg-[#08080B] border border-white/15 px-2 text-base text-white focus:outline-none focus:border-[#FF0080]"
+              className="input-3d-well flex-1 sm:flex-none min-w-0 min-h-[38px] rounded-lg border border-white/15 px-2 text-base text-white focus:outline-none focus:border-[#FF0080]"
             />
             <span className="shrink-0">até</span>
             <input
@@ -296,7 +296,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               aria-label="Data final"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="flex-1 sm:flex-none min-w-0 min-h-[38px] rounded-lg bg-[#08080B] border border-white/15 px-2 text-base text-white focus:outline-none focus:border-[#FF0080]"
+              className="input-3d-well flex-1 sm:flex-none min-w-0 min-h-[38px] rounded-lg border border-white/15 px-2 text-base text-white focus:outline-none focus:border-[#FF0080]"
             />
           </div>
 
@@ -306,7 +306,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               aria-label="Filtrar por pagamento"
               value={paymentFilter}
               onChange={(e) => setPaymentFilter(e.target.value as PaymentMethod | 'all')}
-              className="flex-1 sm:flex-none min-w-0 min-h-[38px] rounded-lg bg-[#08080B] border border-white/15 px-2.5 text-base text-white focus:outline-none focus:border-[#FF0080]"
+              className="input-3d-well flex-1 sm:flex-none min-w-0 min-h-[38px] rounded-lg border border-white/15 px-2.5 text-base text-white focus:outline-none focus:border-[#FF0080]"
             >
               <option value="all">Todos pagamentos</option>
               {PAYMENT_METHODS.map((m) => (
@@ -358,10 +358,10 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-md ${
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-[0_4px_0_0_rgba(0,0,0,0.6)] ${
                         isRide
-                          ? 'bg-gradient-to-br from-emerald-500/25 to-emerald-900/30 text-emerald-400 border border-emerald-500/35'
-                          : 'bg-gradient-to-br from-[#FF0080]/25 to-[#4A0528]/40 text-[#FF2D87] border border-[#FF0080]/40'
+                          ? 'bg-gradient-to-br from-emerald-500/30 to-emerald-900/40 text-emerald-400 border border-emerald-500/40'
+                          : 'bg-gradient-to-br from-[#FF0080]/30 to-[#4A0528]/50 text-[#FF2D87] border border-[#FF0080]/45'
                       }`}
                     >
                       {isRide ? (
@@ -378,8 +378,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       <p className="text-xs text-white/65 truncate mt-0.5">{row.subtitle}</p>
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/45 mt-1">
                         <span>{formatDateBR(row.date)}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{row.time}</span>
                         <span aria-hidden="true">·</span>
                         <span>{row.paymentMethod}</span>
                       </div>

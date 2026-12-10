@@ -26,7 +26,7 @@ import { RideModal } from './components/RideModal';
 import { ExpenseModal } from './components/ExpenseModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ExpenseInput, RideInput, useFinanceData } from './hooks/useFinanceData';
-import { AppSection, Expense, Ride, WorkSession } from './types/finance';
+import { AppSection, Expense, Ride } from './types/finance';
 import { formatBRL, getLocalDateString, getPeriodRange } from './utils/formatters';
 
 const NAV_ITEMS: Array<{
@@ -55,8 +55,6 @@ const AuthenticatedApp: React.FC = () => {
     rides,
     expenses,
     goals,
-    workSessions,
-    activeSession,
     loadingData,
     addRide,
     updateRide,
@@ -67,9 +65,6 @@ const AuthenticatedApp: React.FC = () => {
     upsertGoal,
     markGoalCelebrated,
     deleteGoal,
-    startWorkSession,
-    finishWorkSession,
-    deleteWorkSession,
   } = useFinanceData();
 
   const [section, setSection] = useState<AppSection>('dashboard');
@@ -82,12 +77,10 @@ const AuthenticatedApp: React.FC = () => {
     | { type: 'ride'; item: Ride }
     | { type: 'expense'; item: Expense }
     | { type: 'goal'; id: string }
-    | { type: 'session'; id: string }
     | null
   >(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Welcome message on first account creation
   useEffect(() => {
     if (isNewAccountWelcome) {
       showToast('Bem-vindo ao Deysiane Gestão!', {
@@ -99,7 +92,6 @@ const AuthenticatedApp: React.FC = () => {
     }
   }, [isNewAccountWelcome, dismissNewAccountWelcome, showToast]);
 
-  // Check goal completion when rides/expenses/goals change
   const checkGoalAchievements = async (addedRideCents: number) => {
     const activeGoals = goals.filter((g) => g.active && g.targetCents > 0);
     if (activeGoals.length === 0) return;
@@ -206,9 +198,6 @@ const AuthenticatedApp: React.FC = () => {
       } else if (pendingDelete.type === 'goal') {
         await deleteGoal(pendingDelete.id);
         showToast('Meta removida.', { variant: 'info' });
-      } else if (pendingDelete.type === 'session') {
-        await deleteWorkSession(pendingDelete.id);
-        showToast('Jornada removida.', { variant: 'info' });
       }
       setPendingDelete(null);
     } catch {
@@ -218,36 +207,12 @@ const AuthenticatedApp: React.FC = () => {
     }
   };
 
-  const handleStartSession = async () => {
-    try {
-      await startWorkSession();
-      showToast('Jornada iniciada!', {
-        detail: 'Suas próximas corridas serão contabilizadas no turno.',
-        variant: 'success',
-      });
-    } catch {
-      showToast('Erro ao iniciar jornada!', { variant: 'error' });
-    }
-  };
-
-  const handleFinishSession = async (session: WorkSession) => {
-    try {
-      await finishWorkSession(session);
-      showToast('Jornada finalizada com sucesso!', {
-        detail: 'Resumo salvo no seu histórico.',
-        variant: 'success',
-      });
-    } catch {
-      showToast('Erro ao finalizar jornada!', { variant: 'error' });
-    }
-  };
-
   const driverName = profile?.fullName || user?.displayName || 'Motorista';
 
   return (
     <div className="relative min-h-screen flex z-10">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-[268px] lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/10 bg-[#0A0A0E]/92 backdrop-blur-xl p-5 justify-between z-30">
+      <aside className="hidden lg:flex lg:w-[268px] lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/10 bg-[#0A0A0E]/95 p-5 justify-between z-30">
         <div className="space-y-7">
           <BrandLogo variant="sidebar" />
 
@@ -262,28 +227,39 @@ const AuthenticatedApp: React.FC = () => {
                   onClick={() => setSection(item.id)}
                   className={`w-full min-h-[44px] px-3.5 rounded-xl flex items-center gap-3 text-sm font-medium transition cursor-pointer ${
                     active
-                      ? 'bg-gradient-to-r from-[#FF0080]/25 to-[#FF2D87]/10 text-white border border-[#FF0080]/45 shadow-sm shadow-[#FF0080]/20'
+                      ? 'chip-3d-active text-white border border-[#FFE4F0]/35'
                       : 'text-white/65 hover:text-white hover:bg-white/5 border border-transparent'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${active ? 'text-[#FF2D87]' : 'text-white/55'}`} />
+                  <Icon className={`w-4 h-4 ${active ? 'text-white' : 'text-white/55'}`} />
                   <span>{item.label}</span>
                 </button>
               );
             })}
           </nav>
 
-          <div className="pt-2 space-y-2.5 border-t border-white/10">
+          <div className="pt-3 space-y-2.5 border-t border-white/10">
             <button
               type="button"
               onClick={() => {
                 setEditingRide(null);
                 setRideModalOpen(true);
               }}
-              className="w-full min-h-[44px] px-4 rounded-xl bg-gradient-to-r from-[#FF0080] to-[#FF2D87] text-xs font-semibold text-white flex items-center justify-center gap-2 shadow-lg shadow-[#FF0080]/30 hover:brightness-110 transition cursor-pointer"
+              className="btn-3d-pink w-full min-h-[46px] px-4 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>+ Adicionar corrida</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingExpense(null);
+                setExpenseModalOpen(true);
+              }}
+              className="btn-3d-expense w-full min-h-[44px] px-4 rounded-xl border border-[#FF0080]/40 text-xs font-bold text-white flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Plus className="w-4 h-4 text-[#FF2D87]" />
+              <span>+ Adicionar gasto</span>
             </button>
             <PWAInstallButton compact />
           </div>
@@ -322,8 +298,6 @@ const AuthenticatedApp: React.FC = () => {
                   rides={rides}
                   expenses={expenses}
                   goals={goals}
-                  workSessions={workSessions}
-                  activeSession={activeSession}
                   loadingData={loadingData}
                   onOpenAddRide={() => {
                     setEditingRide(null);
@@ -343,8 +317,6 @@ const AuthenticatedApp: React.FC = () => {
                     setExpenseModalOpen(true);
                   }}
                   onDeleteExpense={(e) => setPendingDelete({ type: 'expense', item: e })}
-                  onStartSession={handleStartSession}
-                  onFinishSession={handleFinishSession}
                   onNavigate={setSection}
                 />
               )}
@@ -388,17 +360,9 @@ const AuthenticatedApp: React.FC = () => {
                   rides={rides}
                   expenses={expenses}
                   goals={goals}
-                  workSessions={workSessions}
-                  activeSession={activeSession}
                   onUpsertGoal={upsertGoal}
                   onDeleteGoal={(id) => {
                     setPendingDelete({ type: 'goal', id });
-                    return Promise.resolve();
-                  }}
-                  onStartSession={handleStartSession}
-                  onFinishSession={handleFinishSession}
-                  onDeleteSession={(id) => {
-                    setPendingDelete({ type: 'session', id });
                     return Promise.resolve();
                   }}
                 />
@@ -416,15 +380,15 @@ const AuthenticatedApp: React.FC = () => {
           setRideModalOpen(true);
         }}
         aria-label="Adicionar corrida"
-        className="btn-3d-pink lg:hidden fixed right-4 bottom-20 z-40 w-13 h-13 rounded-2xl text-white flex items-center justify-center cursor-pointer"
+        className="btn-3d-pink lg:hidden fixed right-4 bottom-20 z-40 w-14 h-14 rounded-2xl text-white flex items-center justify-center cursor-pointer"
       >
-        <Plus className="w-6 h-6" />
+        <Plus className="w-7 h-7" />
       </button>
 
       {/* Mobile Fixed Bottom Navigation */}
       <nav
         aria-label="Menu inferior"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0A0A0E]/96 border-t border-white/10 pb-safe"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0A0A0E]/98 border-t border-white/10 pb-safe"
       >
         <div className="grid grid-cols-5 h-15 items-center">
           {NAV_ITEMS.map((item) => {

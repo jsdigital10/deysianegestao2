@@ -1,13 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowDownRight,
   ArrowUpRight,
   Crown,
   Edit3,
-  Play,
   Plus,
-  Square,
   Target,
   Trash2,
 } from 'lucide-react';
@@ -17,24 +15,21 @@ import {
   Goal,
   PeriodFilter,
   Ride,
-  WorkSession,
 } from '../types/finance';
 import {
   formatBRL,
   formatDateBR,
-  formatDuration,
   getLocalDateString,
   getPeriodRange,
 } from '../utils/formatters';
 import { AnimatedCounter } from './AnimatedCounter';
 import { BrandLogo } from './BrandLogo';
-import { Surreal3DStage } from './Surreal3DStage';
 import { Tilt3DCard } from './Tilt3DCard';
 import {
   Icon3DCar,
-  Icon3DChart,
-  Icon3DClock,
   Icon3DCrown,
+  Icon3DExpense,
+  Icon3DRidePlus,
   Icon3DWallet,
 } from './Icons3D';
 
@@ -43,8 +38,6 @@ interface DashboardViewProps {
   rides: Ride[];
   expenses: Expense[];
   goals: Goal[];
-  workSessions: WorkSession[];
-  activeSession: WorkSession | null;
   loadingData: boolean;
   onOpenAddRide: () => void;
   onOpenAddExpense: () => void;
@@ -52,8 +45,6 @@ interface DashboardViewProps {
   onDeleteRide: (ride: Ride) => void;
   onEditExpense: (expense: Expense) => void;
   onDeleteExpense: (expense: Expense) => void;
-  onStartSession: () => Promise<void>;
-  onFinishSession: (session: WorkSession) => Promise<void>;
   onNavigate: (section: AppSection) => void;
 }
 
@@ -71,8 +62,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   rides,
   expenses,
   goals,
-  workSessions,
-  activeSession,
   loadingData,
   onOpenAddRide,
   onOpenAddExpense,
@@ -80,22 +69,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onDeleteRide,
   onEditExpense,
   onDeleteExpense,
-  onStartSession,
-  onFinishSession,
   onNavigate,
 }) => {
   const [period, setPeriod] = useState<PeriodFilter>('today');
   const [customStart, setCustomStart] = useState(getLocalDateString());
   const [customEnd, setCustomEnd] = useState(getLocalDateString());
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  const [sessionBusy, setSessionBusy] = useState(false);
-
-  useEffect(() => {
-    if (!activeSession) return;
-    setNowMs(Date.now());
-    const id = window.setInterval(() => setNowMs(Date.now()), 30000);
-    return () => window.clearInterval(id);
-  }, [activeSession]);
 
   const range = useMemo(
     () => getPeriodRange(period, customStart, customEnd),
@@ -117,53 +95,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const expensesCents = filteredExpenses.reduce((acc, e) => acc + e.amountCents, 0);
     const netProfitCents = grossCents - expensesCents;
     const ridesCount = filteredRides.length;
-    const avgTicketCents = ridesCount > 0 ? Math.round(grossCents / ridesCount) : 0;
-    const dailyAvgCents = Math.round(grossCents / Math.max(1, range.daysCount));
-
-    let totalMinutes = 0;
-    for (const s of workSessions) {
-      const sEnd = s.status === 'active' ? nowMs : s.endedAtMs || s.startedAtMs;
-      if (sEnd >= range.startMs && s.startedAtMs <= range.endMs) {
-        const clampedStart = Math.max(s.startedAtMs, range.startMs);
-        const clampedEnd = Math.min(sEnd, range.endMs);
-        totalMinutes += Math.max(0, (clampedEnd - clampedStart) / 60000);
-      }
-    }
-    const workedHours = totalMinutes / 60;
-    const profitPerHourCents = workedHours >= 0.08 ? Math.round(netProfitCents / workedHours) : 0;
 
     return {
       grossCents,
       expensesCents,
       netProfitCents,
       ridesCount,
-      avgTicketCents,
-      dailyAvgCents,
-      profitPerHourCents,
-      workedMinutes: Math.round(totalMinutes),
     };
-  }, [filteredRides, filteredExpenses, range, workSessions, nowMs]);
-
-  const activeSessionLive = useMemo(() => {
-    if (!activeSession) return null;
-    const elapsedMin = Math.max(1, Math.round((nowMs - activeSession.startedAtMs) / 60000));
-    const sessionRides = rides.filter(
-      (r) => r.workSessionId === activeSession.id || r.occurredAtMs >= activeSession.startedAtMs
-    );
-    const sessionExpenses = expenses.filter((e) => e.occurredAtMs >= activeSession.startedAtMs);
-    const revCents = sessionRides.reduce((a, r) => a + r.amountCents, 0);
-    const expCents = sessionExpenses.reduce((a, e) => a + e.amountCents, 0);
-    const netCents = revCents - expCents;
-    const hourlyProfitCents = elapsedMin >= 5 ? Math.round(netCents / (elapsedMin / 60)) : netCents;
-    return {
-      elapsedMin,
-      ridesCount: sessionRides.length,
-      revCents,
-      expCents,
-      netCents,
-      hourlyProfitCents,
-    };
-  }, [activeSession, nowMs, rides, expenses]);
+  }, [filteredRides, filteredExpenses]);
 
   const goalsProgress = useMemo(() => {
     const activeGoals = goals.filter((g) => g.active && g.targetCents > 0);
@@ -199,71 +138,95 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return items.slice(0, 6);
   }, [filteredRides, filteredExpenses]);
 
-  const handleToggleSession = async () => {
-    if (sessionBusy) return;
-    setSessionBusy(true);
-    try {
-      if (activeSession) {
-        await onFinishSession(activeSession);
-      } else {
-        await onStartSession();
-      }
-    } finally {
-      setSessionBusy(false);
-    }
-  };
-
   const firstName = driverName.trim().split(/\s+/)[0] || 'Motorista';
+  const marginPct =
+    metrics.grossCents > 0 ? Math.round((metrics.netProfitCents / metrics.grossCents) * 100) : 0;
 
   return (
     <div className="space-y-6">
-      {/* Top Greeting + 3D Action Triggers */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      {/* Top Greeting */}
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="lg:hidden shrink-0">
             <BrandLogo variant="compact" />
           </div>
           <div className="min-w-0">
-            <h1 className="font-display text-xl sm:text-3xl font-bold text-white tracking-tight truncate">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight truncate">
               Olá, <span className="text-[#FF2D87]">{firstName}</span>!
             </h1>
-            <p className="text-xs sm:text-sm text-[#FFE4F0]/70 mt-0.5 truncate">
+            <p className="text-xs sm:text-sm text-[#FFE4F0]/75 mt-0.5 truncate">
               Bem-vindo ao Deysiane Gestão.
             </p>
           </div>
         </div>
+      </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 sm:gap-3">
-          <button
-            type="button"
-            onClick={onOpenAddRide}
-            className="btn-3d-pink min-h-[46px] px-4 sm:px-5 rounded-xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            <span>+ Adicionar corrida</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenAddExpense}
-            className="btn-3d-dark min-h-[46px] px-4 rounded-xl border border-white/15 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 hover:border-[#FF2D87]/60 whitespace-nowrap cursor-pointer"
-          >
-            <Plus className="w-4 h-4 text-[#FF2D87] shrink-0" />
-            <span>+ Adicionar gasto</span>
-          </button>
-        </div>
+      {/* HIGHLIGHTED 3D ACTION LAUNCHPAD: ADICIONAR CORRIDA & ADICIONAR GASTO */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+        <motion.button
+          type="button"
+          whileHover={{ y: -2 }}
+          whileTap={{ y: 3 }}
+          onClick={onOpenAddRide}
+          className="btn-3d-pink group relative overflow-hidden rounded-2xl border border-[#FFE4F0]/35 p-4 sm:p-5 text-left flex items-center justify-between gap-4 cursor-pointer"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <Icon3DRidePlus className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 drop-shadow-[0_8px_14px_rgba(0,0,0,0.45)] group-hover:scale-105 transition-transform" />
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#FFE4F0]/90">
+                <Plus className="w-3 h-3" /> Ação principal
+              </span>
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-white tracking-tight">
+                Adicionar corrida
+              </h2>
+              <p className="text-xs text-[#FFE4F0]/85 mt-0.5 truncate">
+                Registrar ganho na conta
+              </p>
+            </div>
+          </div>
+          <span className="shrink-0 w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-white shadow-inner">
+            <ArrowUpRight className="w-5 h-5" />
+          </span>
+        </motion.button>
+
+        <motion.button
+          type="button"
+          whileHover={{ y: -2 }}
+          whileTap={{ y: 3 }}
+          onClick={onOpenAddExpense}
+          className="btn-3d-expense group relative overflow-hidden rounded-2xl border border-[#FF0080]/45 p-4 sm:p-5 text-left flex items-center justify-between gap-4 cursor-pointer"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <Icon3DExpense className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 drop-shadow-[0_8px_14px_rgba(255,0,128,0.35)] group-hover:scale-105 transition-transform" />
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#FF2D87]">
+                <Plus className="w-3 h-3" /> Controle de saída
+              </span>
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-white tracking-tight">
+                Adicionar gasto
+              </h2>
+              <p className="text-xs text-[#FFE4F0]/70 mt-0.5 truncate">
+                Combustível, manutenção e mais
+              </p>
+            </div>
+          </div>
+          <span className="shrink-0 w-9 h-9 rounded-xl bg-[#FF0080]/15 border border-[#FF0080]/40 flex items-center justify-center text-[#FF2D87]">
+            <ArrowDownRight className="w-5 h-5" />
+          </span>
+        </motion.button>
       </div>
 
       {/* Period Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 rounded-2xl bg-[#14141B] border border-white/10 overflow-x-auto shadow-inner">
+        <div className="flex items-center gap-1 p-1.5 rounded-2xl bg-[#111118] border border-white/10 overflow-x-auto shadow-[inset_0_3px_8px_rgba(0,0,0,0.85)]">
           {PERIOD_OPTIONS.map((opt) => (
             <button
               key={opt.id}
               type="button"
               onClick={() => setPeriod(opt.id)}
-              className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold transition whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
                 period === opt.id
-                  ? 'bg-gradient-to-b from-[#FF2D87] to-[#FF0080] text-white shadow-md shadow-[#FF0080]/30'
+                  ? 'chip-3d-active text-white'
                   : 'text-white/65 hover:text-white'
               }`}
             >
@@ -273,290 +236,194 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {period === 'custom' && (
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2 text-xs min-w-0">
             <input
               type="date"
               aria-label="Data inicial"
               value={customStart}
               onChange={(e) => setCustomStart(e.target.value)}
-              className="min-h-[40px] rounded-xl bg-[#14141B] border border-white/15 px-3 text-white focus:outline-none focus:border-[#FF0080]"
+              className="input-3d-well min-w-0 flex-1 sm:flex-none min-h-[40px] rounded-xl border border-white/15 px-3 text-white focus:outline-none focus:border-[#FF0080]"
             />
-            <span className="text-white/45">até</span>
+            <span className="text-white/45 shrink-0">até</span>
             <input
               type="date"
               aria-label="Data final"
               value={customEnd}
               onChange={(e) => setCustomEnd(e.target.value)}
-              className="min-h-[40px] rounded-xl bg-[#14141B] border border-white/15 px-3 text-white focus:outline-none focus:border-[#FF0080]"
+              className="input-3d-well min-w-0 flex-1 sm:flex-none min-h-[40px] rounded-xl border border-white/15 px-3 text-white focus:outline-none focus:border-[#FF0080]"
             />
           </div>
         )}
       </div>
 
-      {/* SURREAL 3D SHOWROOM + LUCRO LÍQUIDO HERO STAGE */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-        className="relative rounded-3xl border border-[#FF0080]/45 bg-[#08080B] overflow-hidden pink-glow-shadow"
+      {/* SURREAL 3D LUCRO LÍQUIDO HERO STAGE (No 3D car) */}
+      <Tilt3DCard
+        intensity={4}
+        className="card-3d-hero rounded-3xl border border-[#FF0080]/50 p-6 sm:p-8 relative overflow-hidden"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          {/* Interactive 3D Automotive Viewport */}
-          <div className="lg:col-span-7 relative h-[220px] sm:h-[260px] lg:h-[310px] overflow-hidden bg-[#08080B]">
-            <Surreal3DStage activeShift={Boolean(activeSession)} />
-            {/* Clean non-blur bottom gradient fade for legibility */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#08080B] to-transparent"
-            />
-            <div className="pointer-events-none absolute top-3.5 left-4 flex items-center gap-2">
-              <span className="text-[11px] font-display font-bold tracking-[0.16em] uppercase text-[#FFE4F0]/85 bg-[#08080B]/80 border border-[#FF0080]/35 px-3 py-1 rounded-lg">
-                Painel 3D · {activeSession ? 'Em Corrida' : 'Pronto para Rodar'}
-              </span>
-            </div>
-          </div>
+        {/* Sculptural 3D Ambient Rings */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-14 -top-14 w-56 h-56 rounded-full border border-[#FF0080]/25 bg-gradient-to-br from-[#FF0080]/20 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-6 -top-6 w-36 h-36 rounded-full border border-[#FFE4F0]/15"
+        />
 
-          {/* Focal Lucro Líquido Readout */}
-          <div className="lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between bg-gradient-to-br from-[#27071A] via-[#130811] to-[#0B0B10] border-t lg:border-t-0 lg:border-l border-[#FF0080]/30">
-            <div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#FFE4F0]/85">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-3 min-w-0">
+            <div className="inline-flex items-center gap-2.5">
+              <Icon3DCrown className="w-11 h-11 shrink-0 drop-shadow-[0_8px_16px_rgba(255,0,128,0.5)]" />
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#FF2D87] block">
+                  Painel Financeiro 3D
+                </span>
+                <span className="text-xs font-semibold text-[#FFE4F0]/85">
                   Lucro líquido · {range.label}
                 </span>
-                <Icon3DCrown className="w-10 h-10 shrink-0" />
               </div>
-
-              {loadingData ? (
-                <div className="mt-4 h-11 w-44 rounded-xl bg-white/10 animate-pulse" />
-              ) : (
-                <div className="mt-3 text-3xl sm:text-4xl font-extrabold text-white tracking-tight drop-shadow-[0_4px_16px_rgba(255,0,128,0.35)]">
-                  <AnimatedCounter value={metrics.netProfitCents} />
-                </div>
-              )}
-
-              <p className="mt-2 text-xs text-[#FFE4F0]/75 leading-relaxed">
-                {metrics.grossCents > 0
-                  ? `Margem líquida de ${Math.round((metrics.netProfitCents / metrics.grossCents) * 100)}% sobre o faturamento do período`
-                  : 'Registre suas corridas para ver seu lucro em tempo real'}
-              </p>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-white/10 grid grid-cols-2 gap-4">
-              <div className="rounded-2xl bg-[#08080B]/75 border border-white/10 p-3">
-                <span className="text-[11px] text-white/65 flex items-center gap-1">
-                  <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
-                  Faturamento bruto
-                </span>
-                <div className="mt-1 text-base sm:text-lg font-bold text-white">
-                  <AnimatedCounter value={metrics.grossCents} />
-                </div>
+            {loadingData ? (
+              <div className="h-12 w-52 rounded-2xl bg-white/10 animate-pulse" />
+            ) : (
+              <div className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight drop-shadow-[0_6px_20px_rgba(255,0,128,0.45)]">
+                <AnimatedCounter value={metrics.netProfitCents} />
               </div>
-              <div className="rounded-2xl bg-[#08080B]/75 border border-[#FF0080]/25 p-3">
-                <span className="text-[11px] text-white/65 flex items-center gap-1">
-                  <ArrowDownRight className="w-3.5 h-3.5 text-[#FF2D87]" />
-                  Despesas totais
-                </span>
-                <div className="mt-1 text-base sm:text-lg font-bold text-[#FFE4F0]">
-                  <AnimatedCounter value={metrics.expensesCents} />
-                </div>
+            )}
+
+            <p className="text-xs sm:text-sm text-[#FFE4F0]/75 leading-relaxed">
+              {metrics.grossCents > 0
+                ? `Margem líquida de ${marginPct}% sobre o faturamento de ${range.label.toLowerCase()}`
+                : 'Registre suas corridas e despesas para acompanhar seu lucro real'}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:min-w-[340px]">
+            <div className="input-3d-well rounded-2xl border border-emerald-500/25 p-4">
+              <span className="text-[11px] text-white/65 flex items-center gap-1">
+                <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
+                Faturamento bruto
+              </span>
+              <div className="mt-1.5 text-lg sm:text-xl font-extrabold text-white">
+                <AnimatedCounter value={metrics.grossCents} />
+              </div>
+            </div>
+
+            <div className="input-3d-well rounded-2xl border border-[#FF0080]/30 p-4">
+              <span className="text-[11px] text-white/65 flex items-center gap-1">
+                <ArrowDownRight className="w-3.5 h-3.5 text-[#FF2D87]" />
+                Despesas totais
+              </span>
+              <div className="mt-1.5 text-lg sm:text-xl font-extrabold text-[#FFE4F0]">
+                <AnimatedCounter value={metrics.expensesCents} />
               </div>
             </div>
           </div>
         </div>
-      </motion.div>
+      </Tilt3DCard>
 
-      {/* 3D SPATIAL KPI DECK */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        <Tilt3DCard className="card-3d-surface rounded-2xl border border-white/10 p-4 sm:p-5 flex flex-col justify-between">
+      {/* 3D KPI DECK: Total de Corridas + Faturamento Bruto + Despesas */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
+        <Tilt3DCard className="card-3d-surface rounded-2xl border border-[#FF0080]/30 p-5 flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2">
-            <span className="text-xs font-medium text-white/70">Corridas</span>
-            <Icon3DCar className="w-9 h-9 sm:w-10 sm:h-10 shrink-0" />
+            <div>
+              <span className="text-xs font-semibold text-[#FFE4F0]/80 block">Total de corridas</span>
+              <span className="text-[11px] text-white/45">No período selecionado</span>
+            </div>
+            <Icon3DCar className="w-11 h-11 shrink-0 drop-shadow-[0_6px_12px_rgba(255,0,128,0.3)]" />
           </div>
-          <div className="mt-3 text-2xl sm:text-3xl font-bold text-white">
+          <div className="mt-4 text-3xl font-extrabold text-white">
             <AnimatedCounter value={metrics.ridesCount} isCurrency={false} />
           </div>
-          <span className="mt-1.5 text-[11px] text-white/50">Total no período</span>
         </Tilt3DCard>
 
-        <Tilt3DCard className="card-3d-surface rounded-2xl border border-white/10 p-4 sm:p-5 flex flex-col justify-between">
+        <Tilt3DCard className="card-3d-surface rounded-2xl border border-white/12 p-5 flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2">
-            <span className="text-xs font-medium text-white/70">Ticket médio</span>
-            <Icon3DChart className="w-9 h-9 sm:w-10 sm:h-10 shrink-0" />
+            <div>
+              <span className="text-xs font-semibold text-white/80 block">Entradas em corridas</span>
+              <span className="text-[11px] text-white/45">Soma bruta ({range.label})</span>
+            </div>
+            <Icon3DWallet className="w-11 h-11 shrink-0 drop-shadow-[0_6px_12px_rgba(255,0,128,0.28)]" />
           </div>
-          <div className="mt-3 text-xl sm:text-2xl font-bold text-white">
-            <AnimatedCounter value={metrics.avgTicketCents} />
+          <div className="mt-4 text-2xl sm:text-3xl font-extrabold text-emerald-400">
+            <AnimatedCounter value={metrics.grossCents} />
           </div>
-          <span className="mt-1.5 text-[11px] text-white/50">Média por viagem</span>
         </Tilt3DCard>
 
-        <Tilt3DCard className="card-3d-surface rounded-2xl border border-white/10 p-4 sm:p-5 flex flex-col justify-between">
+        <Tilt3DCard className="card-3d-surface rounded-2xl border border-white/12 p-5 flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2">
-            <span className="text-xs font-medium text-white/70">Média diária</span>
-            <Icon3DWallet className="w-9 h-9 sm:w-10 sm:h-10 shrink-0" />
+            <div>
+              <span className="text-xs font-semibold text-white/80 block">Saídas e gastos</span>
+              <span className="text-[11px] text-white/45">Total abatido ({range.label})</span>
+            </div>
+            <Icon3DExpense className="w-11 h-11 shrink-0 drop-shadow-[0_6px_12px_rgba(255,0,128,0.28)]" />
           </div>
-          <div className="mt-3 text-xl sm:text-2xl font-bold text-white">
-            <AnimatedCounter value={metrics.dailyAvgCents} />
+          <div className="mt-4 text-2xl sm:text-3xl font-extrabold text-[#FF2D87]">
+            <AnimatedCounter value={metrics.expensesCents} />
           </div>
-          <span className="mt-1.5 text-[11px] text-white/50">
-            Base de {range.daysCount} {range.daysCount === 1 ? 'dia' : 'dias'}
-          </span>
-        </Tilt3DCard>
-
-        <Tilt3DCard className="card-3d-surface rounded-2xl border border-white/10 p-4 sm:p-5 flex flex-col justify-between">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-xs font-medium text-white/70">Lucro / hora</span>
-            <Icon3DClock className="w-9 h-9 sm:w-10 sm:h-10 shrink-0" />
-          </div>
-          <div className="mt-3 text-xl sm:text-2xl font-bold text-white">
-            <AnimatedCounter value={metrics.profitPerHourCents} />
-          </div>
-          <span className="mt-1.5 text-[11px] text-white/50">
-            {metrics.workedMinutes > 0
-              ? `${formatDuration(metrics.workedMinutes)} em jornada`
-              : 'Inicie sua jornada'}
-          </span>
         </Tilt3DCard>
       </div>
 
-      {/* Work Session + Goals 3D Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <Tilt3DCard intensity={5} className="lg:col-span-6 card-3d-surface rounded-2xl border border-white/10 p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="font-display text-base font-bold text-white">Controle de Jornada</h2>
-              <p className="text-xs text-white/60 mt-0.5">
-                {activeSession
-                  ? 'Jornada ativa — corridas vinculadas ao turno'
-                  : 'Calcule automaticamente seu lucro real por hora'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleToggleSession}
-              disabled={sessionBusy}
-              className={`min-h-[42px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition whitespace-nowrap shrink-0 cursor-pointer ${
-                activeSession
-                  ? 'bg-white text-[#08080B] hover:bg-[#FFE4F0] shadow-lg'
-                  : 'btn-3d-pink text-white'
-              }`}
-            >
-              {activeSession ? (
-                <>
-                  <Square className="w-3.5 h-3.5 fill-current" />
-                  <span>Finalizar jornada</span>
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Iniciar jornada</span>
-                </>
-              )}
-            </button>
+      {/* 3D Metas de Faturamento */}
+      <Tilt3DCard intensity={4} className="card-3d-surface rounded-2xl border border-white/12 p-5 flex flex-col justify-between">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-display text-base font-bold text-white">Metas de Faturamento</h2>
+            <p className="text-xs text-white/60 mt-0.5">
+              Progresso em tempo real rumo aos seus objetivos
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('profile')}
+            className="btn-3d-dark min-h-[38px] px-3.5 rounded-xl border border-white/15 text-xs font-semibold text-white hover:border-[#FF2D87]/60 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Configurar metas
+          </button>
+        </div>
 
-          {activeSessionLive ? (
-            <div className="mt-4 pt-4 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div>
-                <span className="text-[11px] text-white/55">Tempo ativo</span>
-                <p className="mt-0.5 font-mono-num text-base font-bold text-[#FF2D87]">
-                  {formatDuration(activeSessionLive.elapsedMin)}
-                </p>
-              </div>
-              <div>
-                <span className="text-[11px] text-white/55">Faturamento</span>
-                <p className="mt-0.5 font-mono-num text-base font-bold text-white">
-                  {formatBRL(activeSessionLive.revCents)}
-                </p>
-              </div>
-              <div>
-                <span className="text-[11px] text-white/55">Corridas</span>
-                <p className="mt-0.5 font-mono-num text-base font-bold text-white">
-                  {activeSessionLive.ridesCount}
-                </p>
-              </div>
-              <div>
-                <span className="text-[11px] text-white/55">Lucro/hora est.</span>
-                <p className="mt-0.5 font-mono-num text-base font-bold text-emerald-400">
-                  {formatBRL(activeSessionLive.hourlyProfitCents)}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-white/60">
-              <span className="truncate">
-                {workSessions.length > 0
-                  ? `Última jornada: ${formatDuration(workSessions[0].durationMinutes)} · ${formatBRL(workSessions[0].revenueCents)}`
-                  : 'Nenhuma jornada registrada ainda'}
-              </span>
-              <button
-                type="button"
-                onClick={() => onNavigate('profile')}
-                className="text-[#FF2D87] font-medium hover:text-[#FFE4F0] transition shrink-0 ml-2 cursor-pointer"
-              >
-                Ver histórico
-              </button>
-            </div>
-          )}
-        </Tilt3DCard>
-
-        <Tilt3DCard intensity={5} className="lg:col-span-6 card-3d-surface rounded-2xl border border-white/10 p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="font-display text-base font-bold text-white">Metas de Faturamento</h2>
-              <p className="text-xs text-white/60 mt-0.5">
-                Progresso em tempo real rumo aos seus objetivos
-              </p>
-            </div>
+        {goalsProgress.length === 0 ? (
+          <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-white/60">
+            <span className="flex items-center gap-2 min-w-0">
+              <Target className="w-4 h-4 text-[#FF2D87] shrink-0" />
+              <span className="truncate">Defina sua meta diária, semanal, mensal ou de lucro</span>
+            </span>
             <button
               type="button"
               onClick={() => onNavigate('profile')}
-              className="btn-3d-dark min-h-[38px] px-3.5 rounded-xl border border-white/15 text-xs font-medium text-white hover:border-[#FF2D87]/60 whitespace-nowrap shrink-0 cursor-pointer"
+              className="text-[#FF2D87] font-semibold hover:underline shrink-0 ml-2 cursor-pointer"
             >
-              Configurar metas
+              Criar meta
             </button>
           </div>
-
-          {goalsProgress.length === 0 ? (
-            <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-white/60">
-              <span className="flex items-center gap-2 min-w-0">
-                <Target className="w-4 h-4 text-[#FF2D87] shrink-0" />
-                <span className="truncate">Defina sua meta diária, semanal, mensal ou de lucro</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => onNavigate('profile')}
-                className="text-[#FF2D87] font-semibold hover:underline shrink-0 ml-2 cursor-pointer"
-              >
-                Criar meta
-              </button>
-            </div>
-          ) : (
-            <div className="mt-4 space-y-3">
-              {goalsProgress.slice(0, 3).map(({ goal, currentCents, pct }) => (
-                <div key={goal.id}>
-                  <div className="flex items-center justify-between text-xs mb-1.5 gap-2">
-                    <span className="font-medium text-white flex items-center gap-1.5 truncate">
-                      {pct >= 100 && <Crown className="w-3.5 h-3.5 text-[#FF2D87] shrink-0" />}
-                      <span className="truncate">{goal.title}</span>
-                    </span>
-                    <span className="font-mono-num text-[#FFE4F0]/80 shrink-0">
-                      {formatBRL(currentCents)} / {formatBRL(goal.targetCents)} ({pct}%)
-                    </span>
-                  </div>
-                  <div className="h-2.5 rounded-full bg-[#08080B] border border-white/10 overflow-hidden shadow-inner">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${pct}%` }}
-                      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                      className="h-full rounded-full bg-gradient-to-r from-[#FF0080] via-[#FF2D87] to-[#FFE4F0] shadow-[0_0_12px_rgba(255,0,128,0.65)]"
-                    />
-                  </div>
+        ) : (
+          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+            {goalsProgress.slice(0, 4).map(({ goal, currentCents, pct }) => (
+              <div key={goal.id} className="input-3d-well rounded-xl border border-white/10 p-3.5">
+                <div className="flex items-center justify-between text-xs mb-2 gap-2">
+                  <span className="font-semibold text-white flex items-center gap-1.5 truncate">
+                    {pct >= 100 && <Crown className="w-3.5 h-3.5 text-[#FF2D87] shrink-0" />}
+                    <span className="truncate">{goal.title}</span>
+                  </span>
+                  <span className="font-mono-num text-[#FFE4F0]/85 shrink-0">
+                    {formatBRL(currentCents)} / {formatBRL(goal.targetCents)} ({pct}%)
+                  </span>
                 </div>
-              ))}
-            </div>
-          )}
-        </Tilt3DCard>
-      </div>
+                <div className="h-3 rounded-full bg-[#060609] border border-white/10 overflow-hidden shadow-inner">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${pct}%` }}
+                    transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                    className="h-full rounded-full bg-gradient-to-r from-[#FF0080] via-[#FF2D87] to-[#FFE4F0] shadow-[0_0_12px_rgba(255,0,128,0.65)]"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Tilt3DCard>
 
       {/* Recent Activity */}
       <motion.div
@@ -564,7 +431,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.3 }}
-        className="card-3d-surface rounded-2xl border border-white/10 p-5"
+        className="card-3d-surface rounded-2xl border border-white/12 p-5"
       >
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-white/10">
           <div className="min-w-0">
@@ -594,7 +461,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="py-10 text-center">
             <p className="text-sm text-white/70">Nenhuma movimentação registrada neste período.</p>
             <p className="text-xs text-white/45 mt-1">
-              Use os botões acima para registrar sua primeira corrida ou despesa.
+              Use os botões em destaque acima para registrar sua corrida ou gasto.
             </p>
           </div>
         ) : (
@@ -608,10 +475,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-md ${
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-[0_4px_0_0_rgba(0,0,0,0.6)] ${
                         isRide
-                          ? 'bg-gradient-to-br from-emerald-500/25 to-emerald-900/30 text-emerald-400 border border-emerald-500/35'
-                          : 'bg-gradient-to-br from-[#FF0080]/25 to-[#4A0528]/40 text-[#FF2D87] border border-[#FF0080]/40'
+                          ? 'bg-gradient-to-br from-emerald-500/30 to-emerald-900/40 text-emerald-400 border border-emerald-500/40'
+                          : 'bg-gradient-to-br from-[#FF0080]/30 to-[#4A0528]/50 text-[#FF2D87] border border-[#FF0080]/45'
                       }`}
                     >
                       {isRide ? <ArrowUpRight className="w-5 h-5" /> : <ArrowDownRight className="w-5 h-5" />}
@@ -624,8 +491,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </p>
                       <div className="flex items-center gap-1.5 text-xs text-white/55 truncate">
                         <span>{formatDateBR(entry.item.date)}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{entry.item.time}</span>
                         {isRide && (
                           <>
                             <span aria-hidden="true">·</span>

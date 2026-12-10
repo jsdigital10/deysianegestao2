@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   collection,
   deleteDoc,
@@ -21,9 +21,8 @@ import {
   PaymentMethod,
   Ride,
   RidePlatform,
-  WorkSession,
 } from '../types/finance';
-import { dateTimeToMs } from '../utils/formatters';
+import { dateTimeToMs, getLocalTimeString } from '../utils/formatters';
 
 function generateDocId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
@@ -33,7 +32,7 @@ function generateDocId(prefix: string): string {
 export interface RideInput {
   amountCents: number;
   date: string;
-  time: string;
+  time?: string;
   paymentMethod: PaymentMethod;
   platform: RidePlatform;
   notes?: string;
@@ -42,7 +41,7 @@ export interface RideInput {
 export interface ExpenseInput {
   amountCents: number;
   date: string;
-  time: string;
+  time?: string;
   category: ExpenseCategory;
   description: string;
   paymentMethod?: PaymentMethod | '';
@@ -63,7 +62,6 @@ export function useFinanceData() {
   const [rides, setRides] = useState<Ride[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
-  const [workSessions, setWorkSessions] = useState<WorkSession[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
@@ -71,7 +69,6 @@ export function useFinanceData() {
       setRides([]);
       setExpenses([]);
       setGoals([]);
-      setWorkSessions([]);
       setLoadingData(false);
       return;
     }
@@ -80,7 +77,7 @@ export function useFinanceData() {
     let resolvedStreams = 0;
     const markResolved = () => {
       resolvedStreams += 1;
-      if (resolvedStreams >= 4) {
+      if (resolvedStreams >= 3) {
         setLoadingData(false);
       }
     };
@@ -141,45 +138,20 @@ export function useFinanceData() {
       }
     );
 
-    const sessionsPath = `users/${uid}/workSessions`;
-    const sessionsQ = query(collection(db, 'users', uid, 'workSessions'), where('uid', '==', uid), limit(500));
-    const unsubSessions = onSnapshot(
-      sessionsQ,
-      (snap) => {
-        const list: WorkSession[] = snap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<WorkSession, 'id'>),
-        }));
-        list.sort((a, b) => b.startedAtMs - a.startedAtMs);
-        setWorkSessions(list);
-        markResolved();
-      },
-      (error) => {
-        markResolved();
-        handleFirestoreError(error, OperationType.LIST, sessionsPath);
-      }
-    );
-
     return () => {
       unsubRides();
       unsubExpenses();
       unsubGoals();
-      unsubSessions();
     };
   }, [isReady, uid]);
-
-  const activeSession = useMemo(
-    () => workSessions.find((s) => s.status === 'active') || null,
-    [workSessions]
-  );
 
   // Rides CRUD
   const addRide = async (input: RideInput): Promise<Ride> => {
     if (!uid) throw new Error('Motorista não autenticado.');
     const id = generateDocId('ride');
-    const occurredAtMs = dateTimeToMs(input.date, input.time);
+    const resolvedTime = input.time || getLocalTimeString();
+    const occurredAtMs = dateTimeToMs(input.date, resolvedTime);
     const notes = (input.notes || '').trim().slice(0, 400);
-    const workSessionId = activeSession ? activeSession.id : '';
     const path = `users/${uid}/rides/${id}`;
 
     try {
@@ -187,12 +159,12 @@ export function useFinanceData() {
         uid,
         amountCents: Math.round(input.amountCents),
         date: input.date,
-        time: input.time,
+        time: resolvedTime,
         occurredAtMs,
         paymentMethod: input.paymentMethod,
         platform: input.platform,
         notes,
-        workSessionId,
+        workSessionId: '',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -202,12 +174,12 @@ export function useFinanceData() {
         uid,
         amountCents: Math.round(input.amountCents),
         date: input.date,
-        time: input.time,
+        time: resolvedTime,
         occurredAtMs,
         paymentMethod: input.paymentMethod,
         platform: input.platform,
         notes,
-        workSessionId,
+        workSessionId: '',
       };
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, path);
@@ -216,7 +188,8 @@ export function useFinanceData() {
 
   const updateRide = async (rideId: string, input: RideInput) => {
     if (!uid) throw new Error('Motorista não autenticado.');
-    const occurredAtMs = dateTimeToMs(input.date, input.time);
+    const resolvedTime = input.time || getLocalTimeString();
+    const occurredAtMs = dateTimeToMs(input.date, resolvedTime);
     const notes = (input.notes || '').trim().slice(0, 400);
     const path = `users/${uid}/rides/${rideId}`;
 
@@ -224,7 +197,7 @@ export function useFinanceData() {
       await updateDoc(doc(db, 'users', uid, 'rides', rideId), {
         amountCents: Math.round(input.amountCents),
         date: input.date,
-        time: input.time,
+        time: resolvedTime,
         occurredAtMs,
         paymentMethod: input.paymentMethod,
         platform: input.platform,
@@ -250,7 +223,8 @@ export function useFinanceData() {
   const addExpense = async (input: ExpenseInput): Promise<Expense> => {
     if (!uid) throw new Error('Motorista não autenticado.');
     const id = generateDocId('exp');
-    const occurredAtMs = dateTimeToMs(input.date, input.time);
+    const resolvedTime = input.time || getLocalTimeString();
+    const occurredAtMs = dateTimeToMs(input.date, resolvedTime);
     const description = input.description.trim().slice(0, 240);
     const paymentMethod = input.paymentMethod || '';
     const path = `users/${uid}/expenses/${id}`;
@@ -260,7 +234,7 @@ export function useFinanceData() {
         uid,
         amountCents: Math.round(input.amountCents),
         date: input.date,
-        time: input.time,
+        time: resolvedTime,
         occurredAtMs,
         category: input.category,
         description,
@@ -274,7 +248,7 @@ export function useFinanceData() {
         uid,
         amountCents: Math.round(input.amountCents),
         date: input.date,
-        time: input.time,
+        time: resolvedTime,
         occurredAtMs,
         category: input.category,
         description,
@@ -287,7 +261,8 @@ export function useFinanceData() {
 
   const updateExpense = async (expenseId: string, input: ExpenseInput) => {
     if (!uid) throw new Error('Motorista não autenticado.');
-    const occurredAtMs = dateTimeToMs(input.date, input.time);
+    const resolvedTime = input.time || getLocalTimeString();
+    const occurredAtMs = dateTimeToMs(input.date, resolvedTime);
     const description = input.description.trim().slice(0, 240);
     const paymentMethod = input.paymentMethod || '';
     const path = `users/${uid}/expenses/${expenseId}`;
@@ -296,7 +271,7 @@ export function useFinanceData() {
       await updateDoc(doc(db, 'users', uid, 'expenses', expenseId), {
         amountCents: Math.round(input.amountCents),
         date: input.date,
-        time: input.time,
+        time: resolvedTime,
         occurredAtMs,
         category: input.category,
         description,
@@ -318,7 +293,7 @@ export function useFinanceData() {
     }
   };
 
-  // Goals CRUD (deterministic doc id per goalType: daily, weekly, monthly, profit)
+  // Goals CRUD
   const upsertGoal = async (input: GoalInput) => {
     if (!uid) throw new Error('Motorista não autenticado.');
     const goalId = `goal_${input.goalType}`;
@@ -375,83 +350,10 @@ export function useFinanceData() {
     }
   };
 
-  // Work Sessions CRUD
-  const startWorkSession = async (notes?: string) => {
-    if (!uid) throw new Error('Motorista não autenticado.');
-    if (activeSession) return activeSession;
-    const id = generateDocId('session');
-    const startedAtMs = Date.now();
-    const path = `users/${uid}/workSessions/${id}`;
-
-    try {
-      await setDoc(doc(db, 'users', uid, 'workSessions', id), {
-        uid,
-        status: 'active',
-        startedAtMs,
-        durationMinutes: 0,
-        revenueCents: 0,
-        expensesCents: 0,
-        ridesCount: 0,
-        notes: (notes || '').trim().slice(0, 300),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, path);
-    }
-  };
-
-  const finishWorkSession = async (session: WorkSession) => {
-    if (!uid) throw new Error('Motorista não autenticado.');
-    const endedAtMs = Date.now();
-    const durationMinutes = Math.max(1, Math.round((endedAtMs - session.startedAtMs) / 60000));
-
-    const sessionRides = rides.filter(
-      (r) =>
-        r.workSessionId === session.id ||
-        (r.occurredAtMs >= session.startedAtMs && r.occurredAtMs <= endedAtMs)
-    );
-    const sessionExpenses = expenses.filter(
-      (e) => e.occurredAtMs >= session.startedAtMs && e.occurredAtMs <= endedAtMs
-    );
-
-    const revenueCents = sessionRides.reduce((acc, r) => acc + r.amountCents, 0);
-    const expensesCents = sessionExpenses.reduce((acc, e) => acc + e.amountCents, 0);
-    const ridesCount = sessionRides.length;
-    const path = `users/${uid}/workSessions/${session.id}`;
-
-    try {
-      await updateDoc(doc(db, 'users', uid, 'workSessions', session.id), {
-        status: 'completed',
-        endedAtMs,
-        durationMinutes,
-        revenueCents,
-        expensesCents,
-        ridesCount,
-        notes: session.notes || '',
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, path);
-    }
-  };
-
-  const deleteWorkSession = async (sessionId: string) => {
-    if (!uid) throw new Error('Motorista não autenticado.');
-    const path = `users/${uid}/workSessions/${sessionId}`;
-    try {
-      await deleteDoc(doc(db, 'users', uid, 'workSessions', sessionId));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, path);
-    }
-  };
-
   return {
     rides,
     expenses,
     goals,
-    workSessions,
-    activeSession,
     loadingData,
     addRide,
     updateRide,
@@ -462,8 +364,5 @@ export function useFinanceData() {
     upsertGoal,
     markGoalCelebrated,
     deleteGoal,
-    startWorkSession,
-    finishWorkSession,
-    deleteWorkSession,
   };
 }

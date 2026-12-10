@@ -37,7 +37,6 @@ export function exportReportCSV(
     occurredAtMs: number;
     type: string;
     date: string;
-    time: string;
     categoryOrPlatform: string;
     payment: string;
     details: string;
@@ -47,7 +46,6 @@ export function exportReportCSV(
       occurredAtMs: r.occurredAtMs,
       type: 'Receita (Corrida)',
       date: formatDateBR(r.date),
-      time: r.time,
       categoryOrPlatform: r.platform,
       payment: r.paymentMethod,
       details: r.notes || '',
@@ -57,7 +55,6 @@ export function exportReportCSV(
       occurredAtMs: e.occurredAtMs,
       type: 'Despesa',
       date: formatDateBR(e.date),
-      time: e.time,
       categoryOrPlatform: e.category,
       payment: e.paymentMethod || '-',
       details: e.description || '',
@@ -72,7 +69,6 @@ export function exportReportCSV(
   const header = [
     'Tipo',
     'Data',
-    'Horário',
     'Plataforma / Categoria',
     'Forma de Pagamento',
     'Observações / Descrição',
@@ -85,7 +81,6 @@ export function exportReportCSV(
       [
         row.type,
         row.date,
-        row.time,
         row.categoryOrPlatform,
         row.payment,
         row.details,
@@ -155,14 +150,13 @@ export async function exportReportPDF(params: {
   const grossCents = rides.reduce((a, r) => a + r.amountCents, 0);
   const expCents = expenses.reduce((a, e) => a + e.amountCents, 0);
   const netCents = grossCents - expCents;
-  const avgTicketCents = rides.length > 0 ? Math.round(grossCents / rides.length) : 0;
 
   let y = 52;
   const cards = [
     { label: 'Faturamento Bruto', value: formatBRL(grossCents), bg: [245, 245, 250] as const },
     { label: 'Despesas Totais', value: formatBRL(expCents), bg: [255, 238, 246] as const },
     { label: 'Lucro Líquido', value: formatBRL(netCents), bg: [26, 26, 32] as const, dark: true },
-    { label: `Corridas (${rides.length})`, value: `Ticket ${formatBRL(avgTicketCents)}`, bg: [245, 245, 250] as const },
+    { label: 'Total de Corridas', value: `${rides.length} corridas`, bg: [245, 245, 250] as const },
   ];
 
   const cardW = (pageWidth - 28 - 9) / 4;
@@ -196,7 +190,7 @@ export async function exportReportPDF(params: {
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
-    doc.text('Data/Hora', 17, currY + 5.3);
+    doc.text('Data', 17, currY + 5.3);
     doc.text('Tipo', 44, currY + 5.3);
     doc.text('Plataforma / Categoria', 68, currY + 5.3);
     doc.text('Pagamento', 124, currY + 5.3);
@@ -209,7 +203,7 @@ export async function exportReportPDF(params: {
   const entries = [
     ...rides.map((r) => ({
       occurredAtMs: r.occurredAtMs,
-      dateTime: `${formatDateBR(r.date)} ${r.time}`,
+      dateLabel: formatDateBR(r.date),
       type: 'Corrida',
       label: r.platform + (r.notes ? ` (${r.notes.slice(0, 22)})` : ''),
       payment: r.paymentMethod,
@@ -218,7 +212,7 @@ export async function exportReportPDF(params: {
     })),
     ...expenses.map((e) => ({
       occurredAtMs: e.occurredAtMs,
-      dateTime: `${formatDateBR(e.date)} ${e.time}`,
+      dateLabel: formatDateBR(e.date),
       type: 'Despesa',
       label: `${e.category}${e.description && e.description !== e.category ? ` - ${e.description.slice(0, 20)}` : ''}`,
       payment: e.paymentMethod || '-',
@@ -249,7 +243,7 @@ export async function exportReportPDF(params: {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
       doc.setTextColor(40, 40, 50);
-      doc.text(row.dateTime, 17, y + 0.8);
+      doc.text(row.dateLabel, 17, y + 0.8);
       doc.text(row.type, 44, y + 0.8);
       doc.text(row.label.slice(0, 34), 68, y + 0.8);
       doc.text(row.payment, 124, y + 0.8);
