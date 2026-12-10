@@ -1,0 +1,367 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado do motorista no Deysiane Gestão.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "roleLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "vehicleModel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "vehiclePlate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "email", "roleLabel", "createdAt", "updatedAt"]
+    },
+    "Ride": {
+      "title": "Ride",
+      "description": "Registro individual de corrida realizada pelo motorista, com valores em centavos inteiros.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amountCents": {
+          "type": "integer",
+          "description": "Valor da corrida em centavos inteiros."
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "occurredAtMs": {
+          "type": "integer",
+          "description": "Timestamp em milissegundos da data e horário da corrida."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Dinheiro", "Pix", "Cartão", "Outros"],
+          "maxLength": 20
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["Uber", "99", "InDrive", "Particular", "Outros"],
+          "maxLength": 20
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "workSessionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "amountCents",
+        "date",
+        "time",
+        "occurredAtMs",
+        "paymentMethod",
+        "platform",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Despesa operacional registrada pelo motorista, com valor em centavos inteiros.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amountCents": {
+          "type": "integer",
+          "description": "Valor da despesa em centavos inteiros."
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "occurredAtMs": {
+          "type": "integer"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Gasolina e combustível",
+            "Alimentação",
+            "Manutenção",
+            "Lavagem",
+            "Pedágio",
+            "Estacionamento",
+            "Seguro",
+            "Aluguel do veículo",
+            "Internet",
+            "Outros"
+          ],
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Dinheiro", "Pix", "Cartão", "Outros", ""],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "amountCents",
+        "date",
+        "time",
+        "occurredAtMs",
+        "category",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "Meta financeira configurada pelo motorista (diária, semanal, mensal ou lucro).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "goalType": {
+          "type": "string",
+          "enum": ["daily", "weekly", "monthly", "profit"],
+          "maxLength": 16
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "targetCents": {
+          "type": "integer"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "lastCelebratedPeriod": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "goalType",
+        "title",
+        "targetCents",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkSession": {
+      "title": "WorkSession",
+      "description": "Sessão de jornada de trabalho do motorista com início, término e resumo financeiro.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed"],
+          "maxLength": 16
+        },
+        "startedAtMs": {
+          "type": "integer"
+        },
+        "endedAtMs": {
+          "type": "integer"
+        },
+        "durationMinutes": {
+          "type": "integer"
+        },
+        "revenueCents": {
+          "type": "integer"
+        },
+        "expensesCents": {
+          "type": "integer"
+        },
+        "ridesCount": {
+          "type": "integer"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "status",
+        "startedAtMs",
+        "durationMinutes",
+        "revenueCents",
+        "expensesCents",
+        "ridesCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Preferências do motorista (notificações sonoras e padrões de lançamento).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "soundEnabled": {
+          "type": "boolean"
+        },
+        "defaultPlatform": {
+          "type": "string",
+          "enum": ["Uber", "99", "InDrive", "Particular", "Outros"],
+          "maxLength": 20
+        },
+        "defaultPaymentMethod": {
+          "type": "string",
+          "enum": ["Dinheiro", "Pix", "Cartão", "Outros"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "soundEnabled",
+        "defaultPlatform",
+        "defaultPaymentMethod",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Documento principal do perfil privado do motorista."
+    },
+    "/users/{uid}/rides/{rideId}": {
+      "schema": { "$ref": "#/entities/Ride" },
+      "description": "Subcoleção de corridas registradas pelo motorista."
+    },
+    "/users/{uid}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Subcoleção de despesas operacionais do motorista."
+    },
+    "/users/{uid}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/Goal" },
+      "description": "Subcoleção de metas financeiras do motorista."
+    },
+    "/users/{uid}/workSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/WorkSession" },
+      "description": "Subcoleção de jornadas de trabalho iniciadas e finalizadas."
+    },
+    "/users/{uid}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Configurações e preferências do motorista (documento preferences)."
+    }
+  }
+}

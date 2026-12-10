@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --color-neon-pink: #FF0080;
+    --color-vibrant-pink: #FF2D87;
+    --color-soft-pink: #FFE4F0;
+    --color-obsidian: #08080B;
+    --color-charcoal: #1A1A20;
+    --font-display: 'Outfit', system-ui, sans-serif;
+    --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    touch-action: manipulation;
+  }
+
+  html {
+    font-family: var(--font-body);
+    background-color: #08080B;
+    color: #FFFFFF;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Prevent iOS Safari & Android Chrome auto-zoom on form focus */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pb-safe {
+  padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.pink-glow-shadow {
+  box-shadow:
+    0 20px 40px -15px rgba(0, 0, 0, 0.9),
+    0 0 32px -8px rgba(255, 0, 128, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.card-3d-surface {
+  background: linear-gradient(155deg, rgba(28, 28, 36, 0.94) 0%, rgba(11, 11, 16, 0.98) 100%);
+  box-shadow:
+    0 16px 32px -12px rgba(0, 0, 0, 0.85),
+    0 4px 0 0 rgba(8, 8, 12, 0.95),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 0 rgba(255, 0, 128, 0.14);
+}
+
+.card-3d-hero {
+  background: linear-gradient(145deg, rgba(46, 8, 30, 0.92) 0%, rgba(18, 8, 16, 0.96) 55%, rgba(8, 8, 11, 0.98) 100%);
+  box-shadow:
+    0 24px 48px -16px rgba(0, 0, 0, 0.95),
+    0 0 42px -10px rgba(255, 0, 128, 0.48),
+    0 5px 0 0 rgba(128, 0, 64, 0.45),
+    inset 0 1px 0 0 rgba(255, 228, 240, 0.22);
+}
+
+.btn-3d-pink {
+  background: linear-gradient(180deg, #FF2D87 0%, #FF0080 65%, #D10068 100%);
+  box-shadow:
+    0 6px 0 0 #8F0047,
+    0 12px 24px -6px rgba(255, 0, 128, 0.5),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.14s;
+}
+
+.btn-3d-pink:hover {
+  filter: brightness(1.08);
+}
+
+.btn-3d-pink:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 0 #8F0047,
+    0 6px 14px -4px rgba(255, 0, 128, 0.45),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.35);
+}
+
+.btn-3d-dark {
+  background: linear-gradient(180deg, #22222C 0%, #15151C 100%);
+  box-shadow:
+    0 5px 0 0 #0A0A0E,
+    0 10px 20px -8px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.14s;
+}
+
+.btn-3d-dark:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 2px 0 0 #0A0A0E,
+    0 4px 12px -4px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+}
+
+.pink-card-glass {
+  background: linear-gradient(155deg, rgba(26, 26, 34, 0.92) 0%, rgba(11, 11, 15, 0.96) 100%);
+  box-shadow:
+    0 14px 30px -12px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.09);
+}
+
+.urban-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(255, 45, 135, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 45, 135, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #08080B;
+}
+::-webkit-scrollbar-thumb {
+  background: #2A2A35;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #FF2D87;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

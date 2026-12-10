@@ -1,0 +1,262 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlatform(val) {
+      return val is string && val.size() <= 20 && val in ['Uber', '99', 'InDrive', 'Particular', 'Outros'];
+    }
+
+    function isValidPaymentMethod(val) {
+      return val is string && val.size() <= 20 && val in ['Dinheiro', 'Pix', 'Cartão', 'Outros'];
+    }
+
+    function isValidExpensePaymentMethod(val) {
+      return val is string && val.size() <= 20 && val in ['Dinheiro', 'Pix', 'Cartão', 'Outros', ''];
+    }
+
+    function isValidExpenseCategory(val) {
+      return val is string && val.size() <= 40 && val in [
+        'Gasolina e combustível',
+        'Alimentação',
+        'Manutenção',
+        'Lavagem',
+        'Pedágio',
+        'Estacionamento',
+        'Seguro',
+        'Aluguel do veículo',
+        'Internet',
+        'Outros'
+      ];
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTimeString(val) {
+      return val is string && val.size() == 5 && val.matches('^\\d{2}:\\d{2}$');
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'roleLabel', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'roleLabel', 'vehicleModel', 'vehiclePlate', 'city', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && data.uid == request.auth.uid
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.roleLabel is string && data.roleLabel.size() >= 1 && data.roleLabel.size() <= 60
+        && (!('vehicleModel' in data) || (data.vehicleModel is string && data.vehicleModel.size() <= 80))
+        && (!('vehiclePlate' in data) || (data.vehiclePlate is string && data.vehiclePlate.size() <= 20))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRide(data, uid) {
+      return data.keys().hasAll(['uid', 'amountCents', 'date', 'time', 'occurredAtMs', 'paymentMethod', 'platform', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'amountCents', 'date', 'time', 'occurredAtMs', 'paymentMethod', 'platform', 'notes', 'workSessionId', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && data.uid == request.auth.uid
+        && data.amountCents is int && data.amountCents >= 1 && data.amountCents <= 100000000
+        && isValidDateString(data.date)
+        && isValidTimeString(data.time)
+        && data.occurredAtMs is int && data.occurredAtMs >= 0
+        && isValidPaymentMethod(data.paymentMethod)
+        && isValidPlatform(data.platform)
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+        && (!('workSessionId' in data) || (data.workSessionId is string && data.workSessionId.size() <= 128 && data.workSessionId.matches('^[a-zA-Z0-9_\\-]*$')))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data, uid) {
+      return data.keys().hasAll(['uid', 'amountCents', 'date', 'time', 'occurredAtMs', 'category', 'description', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'amountCents', 'date', 'time', 'occurredAtMs', 'category', 'description', 'paymentMethod', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && data.uid == request.auth.uid
+        && data.amountCents is int && data.amountCents >= 1 && data.amountCents <= 100000000
+        && isValidDateString(data.date)
+        && isValidTimeString(data.time)
+        && data.occurredAtMs is int && data.occurredAtMs >= 0
+        && isValidExpenseCategory(data.category)
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 240
+        && (!('paymentMethod' in data) || isValidExpensePaymentMethod(data.paymentMethod))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGoal(data, uid) {
+      return data.keys().hasAll(['uid', 'goalType', 'title', 'targetCents', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'goalType', 'title', 'targetCents', 'active', 'lastCelebratedPeriod', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && data.uid == request.auth.uid
+        && data.goalType is string && data.goalType.size() <= 16 && data.goalType in ['daily', 'weekly', 'monthly', 'profit']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.targetCents is int && data.targetCents >= 100 && data.targetCents <= 1000000000
+        && data.active is bool
+        && (!('lastCelebratedPeriod' in data) || (data.lastCelebratedPeriod is string && data.lastCelebratedPeriod.size() <= 32))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkSession(data, uid) {
+      return data.keys().hasAll(['uid', 'status', 'startedAtMs', 'durationMinutes', 'revenueCents', 'expensesCents', 'ridesCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'status', 'startedAtMs', 'endedAtMs', 'durationMinutes', 'revenueCents', 'expensesCents', 'ridesCount', 'notes', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && data.uid == request.auth.uid
+        && data.status is string && data.status.size() <= 16 && data.status in ['active', 'completed']
+        && data.startedAtMs is int && data.startedAtMs >= 0
+        && (!('endedAtMs' in data) || (data.endedAtMs is int && data.endedAtMs >= 0))
+        && data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 10080
+        && data.revenueCents is int && data.revenueCents >= 0 && data.revenueCents <= 1000000000
+        && data.expensesCents is int && data.expensesCents >= 0 && data.expensesCents <= 1000000000
+        && data.ridesCount is int && data.ridesCount >= 0 && data.ridesCount <= 10000
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data, uid) {
+      return data.keys().hasAll(['uid', 'soundEnabled', 'defaultPlatform', 'defaultPaymentMethod', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'soundEnabled', 'defaultPlatform', 'defaultPaymentMethod', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && data.uid == request.auth.uid
+        && data.soundEnabled is bool
+        && isValidPlatform(data.defaultPlatform)
+        && isValidPaymentMethod(data.defaultPaymentMethod)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create: if isOwner(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'roleLabel', 'vehicleModel', 'vehiclePlate', 'city', 'updatedAt']);
+      allow delete: if false;
+
+      match /rides/{rideId} {
+        allow get: if isOwner(uid) && isValidId(rideId);
+        allow list: if isSignedIn() && request.auth.uid == uid && existing().uid == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(rideId)
+          && isValidRide(incoming(), uid)
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(uid) && isValidId(rideId)
+          && isValidRide(incoming(), uid)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['amountCents', 'date', 'time', 'occurredAtMs', 'paymentMethod', 'platform', 'notes', 'workSessionId', 'updatedAt']);
+        allow delete: if isOwner(uid) && isValidId(rideId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isOwner(uid) && isValidId(expenseId);
+        allow list: if isSignedIn() && request.auth.uid == uid && existing().uid == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(expenseId)
+          && isValidExpense(incoming(), uid)
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(uid) && isValidId(expenseId)
+          && isValidExpense(incoming(), uid)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['amountCents', 'date', 'time', 'occurredAtMs', 'category', 'description', 'paymentMethod', 'updatedAt']);
+        allow delete: if isOwner(uid) && isValidId(expenseId);
+      }
+
+      match /goals/{goalId} {
+        allow get: if isOwner(uid) && isValidId(goalId);
+        allow list: if isSignedIn() && request.auth.uid == uid && existing().uid == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(goalId)
+          && isValidGoal(incoming(), uid)
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(uid) && isValidId(goalId)
+          && isValidGoal(incoming(), uid)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['goalType', 'title', 'targetCents', 'active', 'lastCelebratedPeriod', 'updatedAt']);
+        allow delete: if isOwner(uid) && isValidId(goalId);
+      }
+
+      match /workSessions/{sessionId} {
+        allow get: if isOwner(uid) && isValidId(sessionId);
+        allow list: if isSignedIn() && request.auth.uid == uid && existing().uid == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(sessionId)
+          && isValidWorkSession(incoming(), uid)
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && incoming().status == 'active'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(uid) && isValidId(sessionId)
+          && isValidWorkSession(incoming(), uid)
+          && existing().status != 'completed'
+          && incoming().uid == existing().uid
+          && incoming().startedAtMs == existing().startedAtMs
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (incoming().status == 'active' && incoming().diff(existing()).affectedKeys().hasOnly(['revenueCents', 'expensesCents', 'ridesCount', 'durationMinutes', 'notes', 'updatedAt'])) ||
+            (incoming().status == 'completed' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'endedAtMs', 'durationMinutes', 'revenueCents', 'expensesCents', 'ridesCount', 'notes', 'updatedAt']))
+          );
+        allow delete: if isOwner(uid) && isValidId(sessionId);
+      }
+
+      match /settings/{settingId} {
+        allow get: if isOwner(uid) && settingId == 'preferences';
+        allow list: if false;
+        allow create: if isOwner(uid) && settingId == 'preferences'
+          && isValidPreferences(incoming(), uid)
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(uid) && settingId == 'preferences'
+          && isValidPreferences(incoming(), uid)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['soundEnabled', 'defaultPlatform', 'defaultPaymentMethod', 'updatedAt']);
+        allow delete: if false;
+      }
+    }
+  }
+}

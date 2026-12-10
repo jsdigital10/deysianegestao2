@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#29071A" />
+      <stop offset="65%" stop-color="#0D080D" />
+      <stop offset="100%" stop-color="#08080B" />
+    </radialGradient>
+    <linearGradient id="pinkNeon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5CB0" />
+      <stop offset="45%" stop-color="#FF0080" />
+      <stop offset="100%" stop-color="#D10068" />
+    </linearGradient>
+    <linearGradient id="crownGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF8EC7" />
+      <stop offset="50%" stop-color="#FF1E8E" />
+      <stop offset="100%" stop-color="#C90063" />
+    </linearGradient>
+    <linearGradient id="letterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="65%" stop-color="#FFE4F0" />
+      <stop offset="100%" stop-color="#FF8EC7" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bgGlow)" />
+
+  <!-- Outer neon double ring -->
+  <circle cx="256" cy="256" r="214" fill="none" stroke="url(#pinkNeon)" stroke-width="8" opacity="0.92" />
+  <circle cx="256" cy="256" r="198" fill="none" stroke="#FF2D87" stroke-width="2" opacity="0.45" />
+
+  <!-- Pink Crown -->
+  <g transform="translate(256, 134)">
+    <path d="M-86 38 L-102 -26 L-44 6 L0 -46 L44 6 L102 -26 L86 38 Z" fill="url(#crownGrad)" stroke="#FFE4F0" stroke-width="3" stroke-linejoin="round" />
+    <rect x="-86" y="44" width="172" height="14" rx="7" fill="url(#pinkNeon)" />
+    <circle cx="-104" cy="-32" r="9" fill="#FF8EC7" />
+    <circle cx="0" cy="-54" r="11" fill="#FFE4F0" />
+    <circle cx="104" cy="-32" r="9" fill="#FF8EC7" />
+  </g>
+
+  <!-- Stylized D Letter -->
+  <g transform="translate(256, 316)">
+    <path d="M-76 -104 L-4 -104 C66 -104 108 -62 108 0 C108 62 66 104 -4 104 L-76 104 Z M-32 -66 L-32 66 L-4 66 C40 66 64 40 64 0 C64 -40 40 -66 -4 -66 Z" fill="url(#letterGrad)" />
+    <path d="M-76 -104 L-4 -104 C66 -104 108 -62 108 0 C108 62 66 104 -4 104 L-76 104 Z" fill="none" stroke="#FF0080" stroke-width="4" opacity="0.65" />
+  </g>
+</svg>
